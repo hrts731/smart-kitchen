@@ -46,6 +46,13 @@ st.markdown(
         font-size: 20px;
         margin-bottom: 16px;
     }
+    .section-box {
+        background-color: #ffffff;
+        border: 1px solid #f0e6dc;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 12px;
+    }
     .food-card {
         display: flex;
         justify-content: space-between;
@@ -402,8 +409,8 @@ if "confirm_delete_idx" not in st.session_state:
     st.session_state["confirm_delete_idx"] = None
 if "scanned_items" not in st.session_state:
     st.session_state["scanned_items"] = []
-if "camera_open" not in st.session_state:
-    st.session_state["camera_open"] = False
+if "photo_source" not in st.session_state:
+    st.session_state["photo_source"] = None  # None | "camera" | "upload"
 
 # =============================
 # 4. タブ構成
@@ -412,7 +419,24 @@ tab1, tab2, tab3 = st.tabs(["➕ 食材登録", "📋 食材一覧", "✨ AIレ�
 
 # --- タブ1: 食材登録 ---
 with tab1:
-    st.subheader("食材を登録する")
+    top_left, top_right = st.columns([3.5, 1.3], vertical_alignment="center")
+    with top_left:
+        st.subheader("食材を登録")
+    with top_right:
+        with st.popover("＋ 追加方法"):
+            st.caption("写真から一括読み取り")
+            if st.button("カメラで撮影", key="menu_cam"):
+                st.session_state["photo_source"] = "camera"
+                st.rerun()
+            if st.button("写真から選ぶ", key="menu_upload"):
+                st.session_state["photo_source"] = "upload"
+                st.rerun()
+            if st.session_state["photo_source"] is not None:
+                if st.button("閉じる", key="menu_close"):
+                    st.session_state["photo_source"] = None
+                    st.rerun()
+
+    # 手入力フォーム（普段はこれだけ表示してスッキリ）
     with st.form("add_food_form", clear_on_submit=True):
         food_name_raw = st.text_input("食材名（例: たまご、合いびき肉、にんじん）")
         food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
@@ -425,60 +449,55 @@ with tab1:
             else:
                 st.warning(msg)
 
-    st.divider()
-    st.subheader("📷 写真・カメラから読み取る")
-    st.caption("開いた瞬間にカメラは起動しません。使いたいときだけボタンを押してください。")
-
-    col_cam, col_close = st.columns([2, 1])
-    with col_cam:
-        if not st.session_state["camera_open"]:
-            if st.button("📷 カメラを起動する"):
-                st.session_state["camera_open"] = True
+    # カメラ / 写真モード（＋メニューから選んだときだけ出現）
+    active_photo = None
+    if st.session_state["photo_source"] is not None:
+        st.markdown('<div class="section-box">', unsafe_allow_html=True)
+        mode_label = "カメラ撮影" if st.session_state["photo_source"] == "camera" else "写真ライブラリ"
+        hdr_l, hdr_r = st.columns([3, 1], vertical_alignment="center")
+        with hdr_l:
+            st.markdown(f"**写真で読み取り（{mode_label}）**")
+        with hdr_r:
+            if st.button("閉じる", key="close_photo_box"):
+                st.session_state["photo_source"] = None
                 st.rerun()
+
+        if st.session_state["photo_source"] == "camera":
+            active_photo = st.camera_input("冷蔵庫を撮影", key="fridge_camera")
         else:
-            if st.button("カメラを閉じる"):
-                st.session_state["camera_open"] = False
-                st.rerun()
+            active_photo = st.file_uploader(
+                "写真を選択",
+                type=["jpg", "jpeg", "png", "webp"],
+                key="fridge_upload",
+            )
 
-    photo = None
-    if st.session_state["camera_open"]:
-        photo = st.camera_input(
-            "シャッターを押して冷蔵庫を撮影",
-            key="fridge_camera",
-        )
+        api_key_for_scan = get_api_key()
+        if active_photo is not None:
+            if st.button("この写真から食材を読み取る"):
+                if not api_key_for_scan:
+                    st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
+                else:
+                    with st.spinner("冷蔵庫の食材を解析中..."):
+                        try:
+                            img_bytes = active_photo.getvalue()
+                            mime = getattr(active_photo, "type", None) or "image/jpeg"
+                            detected = extract_ingredients_from_photo(
+                                api_key=api_key_for_scan,
+                                image_bytes=img_bytes,
+                                mime_type=mime,
+                            )
+                            st.session_state["scanned_items"] = detected
+                            if not detected:
+                                st.info("食材を特定できませんでした。明るい場所で撮り直してみてください。")
+                        except json.JSONDecodeError:
+                            st.error("解析結果の読み取りに失敗しました。もう一度試してください。")
+                        except Exception as e:
+                            st.error(f"画像解析でエラーが出ました: {e}")
+        st.markdown("</div>", unsafe_allow_html=True)
 
-    uploaded_photo = st.file_uploader(
-        "または写真ライブラリから選択",
-        type=["jpg", "jpeg", "png", "webp"],
-        key="fridge_upload",
-    )
-
-    active_photo = photo or uploaded_photo
-    api_key_for_scan = get_api_key()
-
-    if active_photo is not None:
-        if st.button("この写真から食材を読み取る"):
-            if not api_key_for_scan:
-                st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
-            else:
-                with st.spinner("冷蔵庫の食材を解析中..."):
-                    try:
-                        img_bytes = active_photo.getvalue()
-                        mime = getattr(active_photo, "type", None) or "image/jpeg"
-                        detected = extract_ingredients_from_photo(
-                            api_key=api_key_for_scan,
-                            image_bytes=img_bytes,
-                            mime_type=mime,
-                        )
-                        st.session_state["scanned_items"] = detected
-                        if not detected:
-                            st.info("食材を特定できませんでした。明るい場所で撮り直してみてください。")
-                    except json.JSONDecodeError:
-                        st.error("解析結果の読み取りに失敗しました。もう一度試してください。")
-                    except Exception as e:
-                        st.error(f"画像解析でエラーが出ました: {e}")
-
+    # 読み取り候補がある場合のみ表示
     if st.session_state["scanned_items"]:
+        st.markdown('<div class="section-box">', unsafe_allow_html=True)
         st.markdown("**読み取り候補（チェック・修正して登録）**")
         edited_rows = st.data_editor(
             st.session_state["scanned_items"],
@@ -504,11 +523,12 @@ with tab1:
                     added_count += 1
             if added_count > 0:
                 st.session_state["scanned_items"] = []
-                st.session_state["camera_open"] = False
-                st.success(f"{added_count}件の食材を反映しました！「食材一覧」タブで確認できます。")
+                st.session_state["photo_source"] = None
+                st.success(f"{added_count}件の食材を反映しました！")
                 st.rerun()
             else:
                 st.warning("登録できる有効な食材がありませんでした。")
+        st.markdown("</div>", unsafe_allow_html=True)
 
 # --- タブ2: 食材一覧 ---
 with tab2:
