@@ -402,6 +402,8 @@ if "confirm_delete_idx" not in st.session_state:
     st.session_state["confirm_delete_idx"] = None
 if "scanned_items" not in st.session_state:
     st.session_state["scanned_items"] = []
+if "camera_open" not in st.session_state:
+    st.session_state["camera_open"] = False
 
 # =============================
 # 4. タブ構成
@@ -424,25 +426,40 @@ with tab1:
                 st.warning(msg)
 
     st.divider()
-    st.subheader("📷 冷蔵庫の写真から読み取る")
-    st.caption("カメラで撮った冷蔵庫の中身から、AIが食材候補を抽出します。")
+    st.subheader("📷 写真・カメラから読み取る")
+    st.caption("開いた瞬間にカメラは起動しません。使いたいときだけボタンを押してください。")
 
-    photo = st.camera_input("冷蔵庫を撮影", key="fridge_camera")
-    fallback_photo = None
-    if photo is None:
-        fallback_photo = st.file_uploader(
-            "カメラが開かない場合は写真を選択",
-            type=["jpg", "jpeg", "png", "webp"],
-            key="fridge_upload",
+    col_cam, col_close = st.columns([2, 1])
+    with col_cam:
+        if not st.session_state["camera_open"]:
+            if st.button("📷 カメラを起動する"):
+                st.session_state["camera_open"] = True
+                st.rerun()
+        else:
+            if st.button("カメラを閉じる"):
+                st.session_state["camera_open"] = False
+                st.rerun()
+
+    photo = None
+    if st.session_state["camera_open"]:
+        photo = st.camera_input(
+            "シャッターを押して冷蔵庫を撮影",
+            key="fridge_camera",
         )
 
-    active_photo = photo or fallback_photo
+    uploaded_photo = st.file_uploader(
+        "または写真ライブラリから選択",
+        type=["jpg", "jpeg", "png", "webp"],
+        key="fridge_upload",
+    )
+
+    active_photo = photo or uploaded_photo
     api_key_for_scan = get_api_key()
 
     if active_photo is not None:
-        if st.button("写真から食材を読み取る"):
+        if st.button("この写真から食材を読み取る"):
             if not api_key_for_scan:
-                st.error("先に「AIレシピ」タブ（またはSecrets）でGemini APIキーを設定してください。")
+                st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
             else:
                 with st.spinner("冷蔵庫の食材を解析中..."):
                     try:
@@ -487,6 +504,7 @@ with tab1:
                     added_count += 1
             if added_count > 0:
                 st.session_state["scanned_items"] = []
+                st.session_state["camera_open"] = False
                 st.success(f"{added_count}件の食材を反映しました！「食材一覧」タブで確認できます。")
                 st.rerun()
             else:
