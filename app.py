@@ -411,6 +411,8 @@ if "scanned_items" not in st.session_state:
     st.session_state["scanned_items"] = []
 if "photo_box_open" not in st.session_state:
     st.session_state["photo_box_open"] = False
+if "flash_message" not in st.session_state:
+    st.session_state["flash_message"] = ""
 
 # =============================
 # 4. タブ構成
@@ -419,6 +421,10 @@ tab1, tab2, tab3 = st.tabs(["➕ 食材登録", "📋 食材一覧", "✨ AIレ�
 
 # --- タブ1: 食材登録 ---
 with tab1:
+    if st.session_state["flash_message"]:
+        st.success(st.session_state["flash_message"])
+        st.session_state["flash_message"] = ""
+
     top_left, top_right = st.columns([3.5, 1.3], vertical_alignment="center")
     with top_left:
         st.subheader("食材を登録")
@@ -437,20 +443,16 @@ with tab1:
         if submitted:
             ok, msg = upsert_inventory_item(food_name_raw, food_limit)
             if ok:
-                st.success(msg)
+                st.session_state["flash_message"] = msg
+                st.toast(msg)
+                st.rerun()
             else:
                 st.warning(msg)
 
     # 写真から一括読み取り（iPhone標準カメラ＆写真ライブラリ対応）
     if st.session_state["photo_box_open"]:
         st.markdown('<div class="section-box">', unsafe_allow_html=True)
-        hdr_l, hdr_r = st.columns([3, 1], vertical_alignment="center")
-        with hdr_l:
-            st.markdown("**写真から読み取る（撮影・選択）**")
-        with hdr_r:
-            if st.button("閉じる", key="close_photo_box"):
-                st.session_state["photo_box_open"] = False
-                st.rerun()
+        st.markdown("**写真から読み取る（撮影・選択）**")
 
         uploaded_photo = st.file_uploader(
             "写真を撮る、またはライブラリから選択",
@@ -509,9 +511,11 @@ with tab1:
                 if ok:
                     added_count += 1
             if added_count > 0:
+                msg = f"{added_count}件の食材を反映しました！「食材一覧」タブで確認できます。"
                 st.session_state["scanned_items"] = []
                 st.session_state["photo_box_open"] = False
-                st.success(f"{added_count}件の食材を反映しました！")
+                st.session_state["flash_message"] = msg
+                st.toast(msg)
                 st.rerun()
             else:
                 st.warning("登録できる有効な食材がありませんでした。")
