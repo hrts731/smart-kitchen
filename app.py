@@ -24,9 +24,12 @@ st.markdown(
     .stApp {
         background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 38%, #f9f4ee 100%);
     }
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
     .block-container {
         max-width: 560px;
-        padding-top: 1.2rem;
+        padding-top: calc(env(safe-area-inset-top) + 3.2rem);
         padding-bottom: 3rem;
     }
     .header-style {
