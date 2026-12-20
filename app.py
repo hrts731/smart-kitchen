@@ -9,7 +9,7 @@ from google.genai import types
 import streamlit as st
 
 # =============================
-# 1. 画面の基本設定（元のデザイン維持）
+# 1. 画面の基本設定（ウォーム＆クリーン仕上げ）
 # =============================
 st.set_page_config(
     page_title="スマート献立＆食材管理（AI版）",
@@ -21,77 +21,125 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .main {
-        background-color: #fdfbf7;
+    .stApp {
+        background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 38%, #f9f4ee 100%);
+    }
+    .block-container {
+        max-width: 560px;
+        padding-top: 1.2rem;
+        padding-bottom: 3rem;
+    }
+    .header-style {
+        background: linear-gradient(135deg, #ff7f50 0%, #ff9466 100%);
+        padding: 18px 20px;
+        border-radius: 18px;
+        color: #ffffff;
+        text-align: center;
+        font-weight: 800;
+        font-size: 20px;
+        letter-spacing: 0.02em;
+        box-shadow: 0 8px 20px rgba(255, 127, 80, 0.22);
+        margin-bottom: 18px;
+    }
+    .header-sub {
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0.92;
+        margin-top: 3px;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 6px;
+        background-color: #f4ece3;
+        padding: 5px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        flex: 1;
+        border-radius: 10px;
+        padding: 8px 6px;
+        font-weight: 700;
+        font-size: 13px;
+        color: #6b5b50;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #ffffff !important;
+        color: #d95326 !important;
+        box-shadow: 0 2px 8px rgba(60, 35, 20, 0.08);
     }
     .stButton>button {
         background-color: #ff7f50;
-        color: white;
-        border-radius: 20px;
-        font-weight: bold;
+        color: #ffffff;
+        border-radius: 14px;
+        font-weight: 700;
         border: none;
+        min-height: 44px;
         width: 100%;
+        box-shadow: 0 4px 12px rgba(255, 127, 80, 0.2);
+        transition: transform 0.12s ease, background-color 0.15s ease;
     }
     .stButton>button:hover {
-        background-color: #ff6347;
-        color: white;
+        background-color: #f26838;
+        color: #ffffff;
     }
-    .header-style {
-        background-color: #ff7f50;
-        padding: 15px;
-        border-radius: 10px;
-        color: white;
-        text-align: center;
-        font-weight: bold;
-        font-size: 20px;
-        margin-bottom: 16px;
+    .stButton>button:active {
+        transform: scale(0.98);
     }
     .section-box {
         background-color: #ffffff;
-        border: 1px solid #f0e6dc;
-        border-radius: 14px;
-        padding: 16px;
-        margin-bottom: 12px;
+        border: 1px solid #efe3d6;
+        border-radius: 18px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+        box-shadow: 0 4px 14px rgba(45, 30, 20, 0.04);
     }
     .food-card {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        padding: 12px 15px;
-        margin-bottom: 8px;
-        border-radius: 12px;
+        padding: 13px 16px;
+        margin-bottom: 10px;
+        border-radius: 16px;
         background-color: #ffffff;
-        border: 1px solid #f0e6dc;
-        border-left-width: 5px;
+        border: 1px solid #efe3d6;
+        border-left-width: 6px;
+        box-shadow: 0 3px 10px rgba(45, 30, 20, 0.035);
     }
     .food-name {
         font-size: 16px;
-        font-weight: 700;
-        color: #222222;
+        font-weight: 800;
+        color: #231f1d;
     }
     .food-meta {
         font-size: 12px;
-        color: #666666;
-        margin-top: 2px;
+        color: #736860;
+        margin-top: 3px;
     }
     .food-badge {
         flex-shrink: 0;
         font-size: 12px;
         font-weight: 700;
-        padding: 4px 10px;
+        padding: 5px 11px;
         border-radius: 999px;
         white-space: nowrap;
     }
     .ing-chip {
         display: inline-block;
-        background-color: #fff5ef;
-        border: 1px solid #ffd5c2;
-        color: #333333;
+        background-color: #fff4ed;
+        border: 1px solid #ffd4bc;
+        color: #2f2622;
         border-radius: 999px;
-        padding: 3px 10px;
+        padding: 5px 12px;
         font-size: 13px;
-        margin: 0 6px 6px 0;
+        margin: 0 6px 8px 0;
+    }
+    [data-testid="stExpander"] {
+        background-color: #ffffff;
+        border: 1px solid #efe3d6;
+        border-radius: 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 12px rgba(45, 30, 20, 0.04);
     }
     </style>
     """,
@@ -99,7 +147,12 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="header-style">🍳 スマートキッチン（AI版）</div>',
+    """
+    <div class="header-style">
+        🍳 スマートキッチン
+        <div class="header-sub">期限管理 × 写真読み取り × AI献立</div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
@@ -425,7 +478,7 @@ with tab1:
         st.success(st.session_state["flash_message"])
         st.session_state["flash_message"] = ""
 
-    top_left, top_right = st.columns([3.5, 1.3], vertical_alignment="center")
+    top_left, top_right = st.columns([3.3, 1.5], vertical_alignment="center")
     with top_left:
         st.subheader("食材を登録")
     with top_right:
@@ -434,7 +487,7 @@ with tab1:
             st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
             st.rerun()
 
-    # 手入力フォーム（普段はこれだけ表示してスッキリ）
+    st.markdown('<div class="section-box">', unsafe_allow_html=True)
     with st.form("add_food_form", clear_on_submit=True):
         food_name_raw = st.text_input("食材名（例: たまご、合いびき肉、にんじん）")
         food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
@@ -448,8 +501,8 @@ with tab1:
                 st.rerun()
             else:
                 st.warning(msg)
+    st.markdown("</div>", unsafe_allow_html=True)
 
-    # 写真から一括読み取り（iPhone標準カメラ＆写真ライブラリ対応）
     if st.session_state["photo_box_open"]:
         st.markdown('<div class="section-box">', unsafe_allow_html=True)
         st.markdown("**写真から読み取る（撮影・選択）**")
@@ -484,7 +537,6 @@ with tab1:
                             st.error(f"画像解析でエラーが出ました: {e}")
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # 読み取り候補がある場合のみ表示
     if st.session_state["scanned_items"]:
         st.markdown('<div class="section-box">', unsafe_allow_html=True)
         st.markdown("**読み取り候補（チェック・修正して登録）**")
@@ -597,6 +649,7 @@ with tab3:
             st.session_state["runtime_api_key"] = temp_key.strip()
             api_key = temp_key.strip()
 
+    st.markdown('<div class="section-box">', unsafe_allow_html=True)
     col_cat, col_srv = st.columns(2)
     with col_cat:
         category = st.selectbox(
@@ -611,6 +664,7 @@ with tab3:
 
     max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
     dish_hint = st.text_input("作りたい料理の希望（任意・例: ハンバーグ、カレー）")
+    st.markdown("</div>", unsafe_allow_html=True)
 
     if st.button("AIにレシピを提案してもらう"):
         inventory = st.session_state["inventory"]
