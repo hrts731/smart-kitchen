@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from google import genai
+from google.genai import types
 import streamlit as st
 
 # =============================
@@ -226,6 +227,35 @@ def save_inventory(items: list[dict]) -> None:
     )
 
 
+def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
+    name = normalize_ingredient(name_raw)
+    cleaned_limit = limit_text.strip()
+    if not name:
+        return False, "食材名を入力してください。"
+    if not cleaned_limit:
+        return False, "賞味期限を入力してください。"
+    if len(name) > 30 or len(cleaned_limit) > 30:
+        return False, "入力は30文字以内でお願いします。"
+
+    existing = next(
+        (
+            row
+            for row in st.session_state["inventory"]
+            if normalize_ingredient(row["name"]) == name
+        ),
+        None,
+    )
+    if existing:
+        existing["name"] = name
+        existing["limit"] = cleaned_limit
+        save_inventory(st.session_state["inventory"])
+        return True, f"「{name}」の賞味期限を「{cleaned_limit}」に更新しました！"
+
+    st.session_state["inventory"].append({"name": name, "limit": cleaned_limit})
+    save_inventory(st.session_state["inventory"])
+    return True, f"「{name}」を登録しました！"
+
+
 def get_api_key() -> str:
     env_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if env_key:
@@ -254,6 +284,47 @@ def to_text_list(values: list) -> list[str]:
         if text:
             result.append(text)
     return result
+
+
+def extract_ingredients_from_photo(
+    api_key: str,
+    image_bytes: bytes,
+    mime_type: str,
+) -> list[dict]:
+    client = genai.Client(api_key=api_key)
+    prompt = """
+冷蔵庫の中身を写した写真から、確認できる食材をリストアップしてください。
+不鮮明で確信が持てないものは無理に含めないでください。
+賞味期限がパッケージに書かれていなければ、一般的な目安を「明日まで」「3日後」「1週間後」などの短いメモで入れてください。
+
+出力は必ず次のJSON形式のみで返してください（コードブロックや前置きは不要）:
+{
+  "items": [
+    {"name": "食材名", "limit": "賞味期限の目安"}
+  ]
+}
+"""
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=[
+            types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/jpeg"),
+            prompt,
+        ],
+        config={"response_mime_type": "application/json"},
+    )
+    raw_text = (response.text or "").strip()
+    parsed = json.loads(raw_text)
+    items = parsed.get("items", []) if isinstance(parsed, dict) else []
+
+    cleaned = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = normalize_ingredient(str(item.get("name", "")))
+        limit_text = str(item.get("limit", "3日後")).strip() or "3日後"
+        if name:
+            cleaned.append({"register": True, "name": name[:30], "limit": limit_text[:30]})
+    return cleaned
 
 
 def generate_ai_recipes(
@@ -329,6 +400,8 @@ if "inventory" not in st.session_state:
     st.session_state["inventory"] = load_inventory()
 if "confirm_delete_idx" not in st.session_state:
     st.session_state["confirm_delete_idx"] = None
+if "scanned_items" not in st.session_state:
+    st.session_state["scanned_items"] = []
 
 # =============================
 # 4. タブ構成
@@ -344,33 +417,80 @@ with tab1:
         submitted = st.form_submit_button("登録する")
 
         if submitted:
-            name = normalize_ingredient(food_name_raw)
-            limit_text = food_limit.strip()
-
-            if not name:
-                st.warning("食材名を入力してください。")
-            elif not limit_text:
-                st.warning("賞味期限を入力してください。")
-            elif len(name) > 30 or len(limit_text) > 30:
-                st.warning("入力は30文字以内でお願いします。")
+            ok, msg = upsert_inventory_item(food_name_raw, food_limit)
+            if ok:
+                st.success(msg)
             else:
-                existing = next(
-                    (
-                        row
-                        for row in st.session_state["inventory"]
-                        if normalize_ingredient(row["name"]) == name
-                    ),
-                    None,
+                st.warning(msg)
+
+    st.divider()
+    st.subheader("📷 冷蔵庫の写真から読み取る")
+    st.caption("カメラで撮った冷蔵庫の中身から、AIが食材候補を抽出します。")
+
+    photo = st.camera_input("冷蔵庫を撮影", key="fridge_camera")
+    fallback_photo = None
+    if photo is None:
+        fallback_photo = st.file_uploader(
+            "カメラが開かない場合は写真を選択",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="fridge_upload",
+        )
+
+    active_photo = photo or fallback_photo
+    api_key_for_scan = get_api_key()
+
+    if active_photo is not None:
+        if st.button("写真から食材を読み取る"):
+            if not api_key_for_scan:
+                st.error("先に「AIレシピ」タブ（またはSecrets）でGemini APIキーを設定してください。")
+            else:
+                with st.spinner("冷蔵庫の食材を解析中..."):
+                    try:
+                        img_bytes = active_photo.getvalue()
+                        mime = getattr(active_photo, "type", None) or "image/jpeg"
+                        detected = extract_ingredients_from_photo(
+                            api_key=api_key_for_scan,
+                            image_bytes=img_bytes,
+                            mime_type=mime,
+                        )
+                        st.session_state["scanned_items"] = detected
+                        if not detected:
+                            st.info("食材を特定できませんでした。明るい場所で撮り直してみてください。")
+                    except json.JSONDecodeError:
+                        st.error("解析結果の読み取りに失敗しました。もう一度試してください。")
+                    except Exception as e:
+                        st.error(f"画像解析でエラーが出ました: {e}")
+
+    if st.session_state["scanned_items"]:
+        st.markdown("**読み取り候補（チェック・修正して登録）**")
+        edited_rows = st.data_editor(
+            st.session_state["scanned_items"],
+            num_rows="dynamic",
+            use_container_width=True,
+            column_config={
+                "register": st.column_config.CheckboxColumn("登録", default=True),
+                "name": st.column_config.TextColumn("食材名"),
+                "limit": st.column_config.TextColumn("賞味期限の目安"),
+            },
+            key="scanned_editor",
+        )
+        if st.button("選択した食材を一覧に追加"):
+            added_count = 0
+            for row in edited_rows:
+                if not isinstance(row, dict) or not row.get("register", True):
+                    continue
+                ok, _ = upsert_inventory_item(
+                    str(row.get("name", "")),
+                    str(row.get("limit", "")),
                 )
-                if existing:
-                    existing["name"] = name
-                    existing["limit"] = limit_text
-                    save_inventory(st.session_state["inventory"])
-                    st.success(f"「{name}」の賞味期限を「{limit_text}」に更新しました！")
-                else:
-                    st.session_state["inventory"].append({"name": name, "limit": limit_text})
-                    save_inventory(st.session_state["inventory"])
-                    st.success(f"「{name}」を登録しました！")
+                if ok:
+                    added_count += 1
+            if added_count > 0:
+                st.session_state["scanned_items"] = []
+                st.success(f"{added_count}件の食材を反映しました！「食材一覧」タブで確認できます。")
+                st.rerun()
+            else:
+                st.warning("登録できる有効な食材がありませんでした。")
 
 # --- タブ2: 食材一覧 ---
 with tab2:
