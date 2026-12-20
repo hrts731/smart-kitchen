@@ -239,6 +239,23 @@ def get_api_key() -> str:
     return st.session_state.get("runtime_api_key", "").strip()
 
 
+def to_text_list(values: list) -> list[str]:
+    result = []
+    for v in values or []:
+        if isinstance(v, dict):
+            text = str(
+                v.get("name")
+                or v.get("step")
+                or v.get("text")
+                or next(iter(v.values()), "")
+            ).strip()
+        else:
+            text = str(v).strip()
+        if text:
+            result.append(text)
+    return result
+
+
 def generate_ai_recipes(
     api_key: str,
     inventory: list[dict],
@@ -474,14 +491,14 @@ with tab3:
                             rec_srv = rec.get("servings", servings)
                             cook_time = rec.get("cooking_time", "")
                             ingredients = rec.get("ingredients", [])
-                            used = rec.get("used_ingredients", [])
-                            missing = rec.get("missing_ingredients", [])
-                            reason = rec.get("reason", "")
-                            steps = rec.get("steps", [])
+                            used = to_text_list(rec.get("used_ingredients", []))
+                            missing = to_text_list(rec.get("missing_ingredients", []))
+                            reason = str(rec.get("reason", "")).strip()
+                            steps = to_text_list(rec.get("steps", []))
 
                             meta_parts = [rec_cat, rec_srv]
                             if cook_time:
-                                meta_parts.append(cook_time)
+                                meta_parts.append(str(cook_time))
 
                             with st.expander(f"✨ {title}（{' / '.join(meta_parts)}）", expanded=True):
                                 if reason:
@@ -501,11 +518,11 @@ with tab3:
                                 if missing:
                                     st.write(f"**買い足し候補:** {', '.join(missing)}")
                                 if steps:
-                                    steps_text = "\n".join(
-                                        f"{i + 1}. {s.lstrip('0123456789. ')}"
-                                        for i, s in enumerate(steps)
-                                    )
-                                    st.markdown(f"**作り方:**\n{steps_text}")
+                                    formatted_steps = []
+                                    for i, s in enumerate(steps):
+                                        cleaned_step = re.sub(r"^\s*\d+[.)．]\s*", "", s).lstrip()
+                                        formatted_steps.append(f"{i + 1}. {cleaned_step}")
+                                    st.markdown("**作り方:**\n" + "\n".join(formatted_steps))
                 except json.JSONDecodeError:
                     st.error("AIの返答をJSONとして読み取れませんでした。もう一度押してみてください。")
                 except Exception as e:
