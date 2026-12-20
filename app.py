@@ -8,7 +8,7 @@ from google import genai
 import streamlit as st
 
 # =============================
-# 1. 画面の基本設定
+# 1. 画面の基本設定（元のデザイン維持）
 # =============================
 st.set_page_config(
     page_title="スマート献立＆食材管理（AI版）",
@@ -44,6 +44,46 @@ st.markdown(
         font-weight: bold;
         font-size: 20px;
         margin-bottom: 16px;
+    }
+    .food-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 15px;
+        margin-bottom: 8px;
+        border-radius: 12px;
+        background-color: #ffffff;
+        border: 1px solid #f0e6dc;
+        border-left-width: 5px;
+    }
+    .food-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #222222;
+    }
+    .food-meta {
+        font-size: 12px;
+        color: #666666;
+        margin-top: 2px;
+    }
+    .food-badge {
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .ing-chip {
+        display: inline-block;
+        background-color: #fff5ef;
+        border: 1px solid #ffd5c2;
+        color: #333333;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 13px;
+        margin: 0 6px 6px 0;
     }
     </style>
     """,
@@ -157,6 +197,16 @@ def parse_limit_days(limit_text: str) -> tuple[int | None, str]:
     return None, "期限メモ"
 
 
+def get_badge_style(days: int | None) -> tuple[str, str, str, str]:
+    if days is not None and days < 0:
+        return "#d93025", "#fce8e6", "#b3261e", "期限切れ"
+    if days == 0:
+        return "#ff7f50", "#fff0e8", "#c44e22", "今日まで"
+    if days == 1:
+        return "#e37400", "#fef7e0", "#b06000", "明日まで"
+    return "#2e7d32", "#e8f5e9", "#1b5e20", "余裕あり"
+
+
 def load_inventory() -> list[dict]:
     if DATA_FILE.exists():
         try:
@@ -193,6 +243,7 @@ def generate_ai_recipes(
     api_key: str,
     inventory: list[dict],
     category: str,
+    servings: str,
     max_missing: int,
     dish_hint: str,
 ) -> dict:
@@ -218,8 +269,13 @@ def generate_ai_recipes(
 以下の冷蔵庫の食材リストをもとに、賞味期限が近い食材を優先して活かせるレシピを3つ提案してください。
 
 ジャンル指定: {category}
+分量目安: {servings}
 買い足しOKな不足食材数の上限: {max_missing}品まで
 {hint_line}
+
+分量ルール:
+- 材料・調味料はすべて「{servings}」基準で具体的に書いてください。
+- グラム数（例: 150g）、個数（例: 2個）、大さじ（例: 大さじ1.5）、小さじ（例: 小さじ1）、適量・少々など、調理時に迷わない単位を必ず明記してください。
 
 冷蔵庫の食材:
 {json.dumps(sorted_items, ensure_ascii=False, indent=2)}
@@ -230,10 +286,15 @@ def generate_ai_recipes(
     {{
       "title": "料理名",
       "category": "ジャンル",
+      "servings": "{servings}",
+      "cooking_time": "約15分",
+      "ingredients": [
+        {{"name": "食材または調味料名", "amount": "150g / 大さじ1 など"}}
+      ],
       "used_ingredients": ["使う手持ち食材"],
       "missing_ingredients": ["買い足し候補（上限以内）"],
       "reason": "期限優先や希望に合う理由を1文で",
-      "steps": ["手順1", "手順2", "手順3"]
+      "steps": ["手順1（火加減や分量の目安を含める）", "手順2", "手順3"]
     }}
   ]
 }}
@@ -314,18 +375,26 @@ with tab2:
             st.error(f"期限切れ・今日・明日の食材が {urgent_count} 件あります。優先的に使いましょう！")
 
         for _, days, label, orig_idx, item in indexed:
-            col1, col2 = st.columns([3.2, 1])
-            with col1:
-                if days is not None and days < 0:
-                    badge = "🔴 期限切れ"
-                elif days == 0:
-                    badge = "🟠 今日まで"
-                elif days == 1:
-                    badge = "🟡 明日まで"
-                else:
-                    badge = "🟢 余裕あり"
-                st.write(f"{badge} **{item['name']}** — {item['limit']}（{label}）")
-            with col2:
+            border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
+            col_card, col_btn = st.columns([3.8, 1.1], vertical_alignment="center")
+
+            with col_card:
+                st.markdown(
+                    f"""
+                    <div class="food-card" style="border-left-color: {border_color};">
+                        <div>
+                            <div class="food-name">{item['name']}</div>
+                            <div class="food-meta">{item['limit']}（{label}）</div>
+                        </div>
+                        <div class="food-badge" style="background-color: {badge_bg}; color: {badge_fg};">
+                            {badge_text}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            with col_btn:
                 if st.session_state["confirm_delete_idx"] == orig_idx:
                     c_yes, c_no = st.columns(2)
                     with c_yes:
@@ -362,10 +431,18 @@ with tab3:
             st.session_state["runtime_api_key"] = temp_key.strip()
             api_key = temp_key.strip()
 
-    category = st.selectbox(
-        "作りたいジャンル",
-        ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
-    )
+    col_cat, col_srv = st.columns(2)
+    with col_cat:
+        category = st.selectbox(
+            "作りたいジャンル",
+            ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
+        )
+    with col_srv:
+        servings = st.selectbox(
+            "分量目安",
+            ["1人前", "2人前", "3〜4人前"],
+        )
+
     max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
     dish_hint = st.text_input("作りたい料理の希望（任意・例: ハンバーグ、カレー）")
 
@@ -376,12 +453,13 @@ with tab3:
         elif not api_key:
             st.error("APIキーを入力するか、環境変数 `GEMINI_API_KEY` を設定してください。")
         else:
-            with st.spinner("Geminiが献立を考えています..."):
+            with st.spinner("Geminiが分量つきレシピを考えています..."):
                 try:
                     result = generate_ai_recipes(
                         api_key=api_key,
                         inventory=inventory,
                         category=category,
+                        servings=servings,
                         max_missing=max_missing,
                         dish_hint=dish_hint,
                     )
@@ -393,14 +471,31 @@ with tab3:
                         for rec in recipes:
                             title = rec.get("title", "おすすめレシピ")
                             rec_cat = rec.get("category", category)
+                            rec_srv = rec.get("servings", servings)
+                            cook_time = rec.get("cooking_time", "")
+                            ingredients = rec.get("ingredients", [])
                             used = rec.get("used_ingredients", [])
                             missing = rec.get("missing_ingredients", [])
                             reason = rec.get("reason", "")
                             steps = rec.get("steps", [])
 
-                            with st.expander(f"✨ {title}（{rec_cat}）", expanded=True):
+                            meta_parts = [rec_cat, rec_srv]
+                            if cook_time:
+                                meta_parts.append(cook_time)
+
+                            with st.expander(f"✨ {title}（{' / '.join(meta_parts)}）", expanded=True):
                                 if reason:
                                     st.caption(reason)
+
+                                if ingredients:
+                                    st.markdown("**材料・調味料**")
+                                    chips_html = "".join(
+                                        f'<span class="ing-chip">{ing.get("name", "")}：<b>{ing.get("amount", "")}</b></span>'
+                                        for ing in ingredients
+                                        if isinstance(ing, dict)
+                                    )
+                                    st.markdown(chips_html, unsafe_allow_html=True)
+
                                 if used:
                                     st.write(f"**手持ちで使う食材:** {', '.join(used)}")
                                 if missing:
