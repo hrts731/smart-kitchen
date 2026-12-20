@@ -411,6 +411,8 @@ if "scanned_items" not in st.session_state:
     st.session_state["scanned_items"] = []
 if "photo_source" not in st.session_state:
     st.session_state["photo_source"] = None  # None | "camera" | "upload"
+if "add_menu_open" not in st.session_state:
+    st.session_state["add_menu_open"] = False
 
 # =============================
 # 4. タブ構成
@@ -423,18 +425,26 @@ with tab1:
     with top_left:
         st.subheader("食材を登録")
     with top_right:
-        with st.popover("＋ 追加方法"):
-            st.caption("写真から一括読み取り")
-            if st.button("カメラで撮影", key="menu_cam"):
+        label_btn = "閉じる" if st.session_state["add_menu_open"] else "＋ 追加方法"
+        if st.button(label_btn, key="toggle_add_menu"):
+            st.session_state["add_menu_open"] = not st.session_state["add_menu_open"]
+            st.rerun()
+
+    if st.session_state["add_menu_open"]:
+        st.markdown('<div class="section-box">', unsafe_allow_html=True)
+        st.caption("写真から一括読み取り")
+        m_cam, m_up = st.columns(2)
+        with m_cam:
+            if st.button("📷 カメラ撮影", key="menu_cam"):
                 st.session_state["photo_source"] = "camera"
+                st.session_state["add_menu_open"] = False
                 st.rerun()
-            if st.button("写真から選ぶ", key="menu_upload"):
+        with m_up:
+            if st.button("🖼 写真から選ぶ", key="menu_upload"):
                 st.session_state["photo_source"] = "upload"
+                st.session_state["add_menu_open"] = False
                 st.rerun()
-            if st.session_state["photo_source"] is not None:
-                if st.button("閉じる", key="menu_close"):
-                    st.session_state["photo_source"] = None
-                    st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
 
     # 手入力フォーム（普段はこれだけ表示してスッキリ）
     with st.form("add_food_form", clear_on_submit=True):
@@ -449,7 +459,7 @@ with tab1:
             else:
                 st.warning(msg)
 
-    # カメラ / 写真モード（＋メニューから選んだときだけ出現）
+    # カメラ / 写真モード（メニューから選んだときだけ出現）
     active_photo = None
     if st.session_state["photo_source"] is not None:
         st.markdown('<div class="section-box">', unsafe_allow_html=True)
@@ -524,6 +534,7 @@ with tab1:
             if added_count > 0:
                 st.session_state["scanned_items"] = []
                 st.session_state["photo_source"] = None
+                st.session_state["add_menu_open"] = False
                 st.success(f"{added_count}件の食材を反映しました！")
                 st.rerun()
             else:
