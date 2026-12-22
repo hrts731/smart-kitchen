@@ -9,10 +9,10 @@ from google.genai import types
 import streamlit as st
 
 # =============================
-# 1. 画面の基本設定（ウォーム＆クリーン仕上げ）
+# 1. 画面の基本設定（Coocbot）
 # =============================
 st.set_page_config(
-    page_title="スマート献立＆食材管理（AI版）",
+    page_title="Coocbot",
     page_icon="🍳",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -152,8 +152,8 @@ st.markdown(
 st.markdown(
     """
     <div class="header-style">
-        🍳 スマートキッチン
-        <div class="header-sub">期限管理 × 写真読み取り × AI献立</div>
+        🍳 Coocbot
+        <div class="header-sub">冷蔵庫の期限管理 × 写真読み取り × AI献立</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -232,7 +232,20 @@ def parse_limit_days(limit_text: str) -> tuple[int | None, str]:
     if "明日" in text:
         return 1, "明日まで"
 
-    m_full = re.search(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", text)
+    m_weeks = re.search(r"(\d+)\s*週間後", text)
+    if m_weeks:
+        diff = int(m_weeks.group(1)) * 7
+        return diff, format_diff_label(diff)
+
+    m_days = re.search(r"(\d+)\s*日後", text)
+    if m_days:
+        diff = int(m_days.group(1))
+        return diff, format_diff_label(diff)
+
+    m_full = re.search(
+        r"(\d{4})\s*(?:[/-]|年)\s*(\d{1,2})\s*(?:[/-]|月)\s*(\d{1,2})日?",
+        text,
+    )
     if m_full:
         try:
             target = date(
@@ -245,7 +258,7 @@ def parse_limit_days(limit_text: str) -> tuple[int | None, str]:
         except ValueError:
             return None, "日付形式を確認"
 
-    m_md = re.search(r"(\d{1,2})[/-](\d{1,2})", text)
+    m_md = re.search(r"(\d{1,2})\s*(?:[/-]|月)\s*(\d{1,2})日?", text)
     if m_md:
         month, day = int(m_md.group(1)), int(m_md.group(2))
         year = today.year
@@ -356,14 +369,14 @@ def extract_ingredients_from_photo(
 ) -> list[dict]:
     client = genai.Client(api_key=api_key)
     prompt = """
-冷蔵庫の中身を写した写真から、確認できる食材をリストアップしてください。
+冷蔵庫の中身を写した写真、または商品パッケージの賞味期限表示から、確認できる食材をリストアップしてください。
 不鮮明で確信が持てないものは無理に含めないでください。
-賞味期限がパッケージに書かれていなければ、一般的な目安を「明日まで」「3日後」「1週間後」などの短いメモで入れてください。
+賞味期限が書かれていれば「YYYY/MM/DD」（例: 2026/12/25）で記載し、書かれていなければ一般的な目安を「明日まで」「3日後」「1週間後」などの短いメモで入れてください。
 
 出力は必ず次のJSON形式のみで返してください（コードブロックや前置きは不要）:
 {
   "items": [
-    {"name": "食材名", "limit": "賞味期限の目安"}
+    {"name": "食材名", "limit": "賞味期限または目安"}
   ]
 }
 """
