@@ -28,14 +28,20 @@ st.markdown(
     }
     .stApp {
         background: #faf7f3;
+        overflow-x: clip;
     }
     [data-testid="stHeader"] {
         background: transparent;
     }
     .block-container {
         max-width: 540px;
+        width: 100%;
         padding-top: calc(env(safe-area-inset-top) + 2.2rem);
         padding-bottom: 3.5rem;
+        overflow-x: clip;
+    }
+    [data-testid="column"] {
+        min-width: 0 !important;
     }
 
     .brand-eyebrow {
@@ -69,6 +75,7 @@ st.markdown(
     }
     .stTabs [data-baseweb="tab"] {
         flex: 1;
+        min-width: 0;
         border-radius: 9px;
         padding: 8px 6px;
         font-weight: 700;
@@ -79,13 +86,6 @@ st.markdown(
         background-color: #ffffff !important;
         color: #1c1917 !important;
         box-shadow: 0 1px 4px rgba(28, 25, 23, 0.08);
-    }
-
-    /* スマホでも横並びを維持しやすくする */
-    [data-testid="stHorizontalBlock"] {
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-        align-items: center !important;
     }
 
     .stButton>button[kind="primary"],
@@ -119,9 +119,8 @@ st.markdown(
         font-weight: 600;
         font-size: 12px;
         min-height: 36px;
-        padding: 0 8px;
+        padding: 0 6px;
         width: 100%;
-        white-space: nowrap;
         box-shadow: none;
     }
     .stButton>button[kind="secondary"]:hover {
@@ -140,17 +139,28 @@ st.markdown(
         border: 1px solid #ece4da;
         border-left-width: 4px;
         border-radius: 12px;
+        margin-bottom: 6px;
+        min-width: 0;
+    }
+    .flat-row > div:first-child {
+        min-width: 0;
     }
     .flat-name {
         font-size: 15px;
         font-weight: 700;
         color: #1c1917;
         line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .flat-sub {
         font-size: 11px;
         color: #78716c;
         margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .flat-badge {
         flex-shrink: 0;
@@ -574,20 +584,19 @@ tab_add, tab_list, tab_recipe = st.tabs(["食材登録", "中身", "AI"])
 # --- タブ1: 食材登録 ---
 with tab_add:
     st.markdown('<h1 class="page-title">食材を登録</h1>', unsafe_allow_html=True)
-    st.markdown('<div class="page-subtitle">読点で複数入力OK。写真からラベル読み取りもできます</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="page-subtitle">読点で複数入力OK。写真からラベル読み取りもできます</div>',
+        unsafe_allow_html=True,
+    )
 
     if st.session_state["flash_message"]:
         st.success(st.session_state["flash_message"])
         st.session_state["flash_message"] = ""
 
-    top_l, top_r = st.columns([2.6, 1.4], vertical_alignment="center")
-    with top_l:
-        st.markdown("**写真から読み取る**")
-    with top_r:
-        photo_btn_label = "閉じる" if st.session_state["photo_box_open"] else "＋ 写真登録"
-        if st.button(photo_btn_label, key="toggle_photo", type="secondary"):
-            st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
-            st.rerun()
+    photo_btn_label = "写真を閉じる" if st.session_state["photo_box_open"] else "＋ 写真から読み取る"
+    if st.button(photo_btn_label, key="toggle_photo", type="secondary"):
+        st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
+        st.rerun()
 
     if st.session_state["photo_box_open"]:
         with st.container(border=True):
@@ -712,41 +721,38 @@ with tab_list:
             border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
             item_name = str(item.get("name", "食材"))
             item_limit = str(item.get("limit", ""))
-            col_item, col_act = st.columns([4.4, 1.3], vertical_alignment="center")
 
-            with col_item:
-                st.markdown(
-                    f"""
-                    <div class="flat-row" style="border-left-color: {border_color};">
-                        <div>
-                            <div class="flat-name">{item_name}</div>
-                            <div class="flat-sub">{item_limit} · {label}</div>
-                        </div>
-                        <div class="flat-badge" style="background-color: {badge_bg}; color: {badge_fg};">
-                            {badge_text}
-                        </div>
+            st.markdown(
+                f"""
+                <div class="flat-row" style="border-left-color: {border_color};">
+                    <div>
+                        <div class="flat-name">{item_name}</div>
+                        <div class="flat-sub">{item_limit} · {label}</div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                    <div class="flat-badge" style="background-color: {badge_bg}; color: {badge_fg};">
+                        {badge_text}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
-            with col_act:
-                if st.session_state["confirm_delete_idx"] == orig_idx:
-                    c_yes, c_no = st.columns(2)
-                    with c_yes:
-                        if st.button("確定", key=f"yes_{orig_idx}", type="primary"):
-                            st.session_state["inventory"].pop(orig_idx)
-                            st.session_state["confirm_delete_idx"] = None
-                            save_inventory(st.session_state["inventory"])
-                            st.rerun()
-                    with c_no:
-                        if st.button("取消", key=f"no_{orig_idx}", type="secondary"):
-                            st.session_state["confirm_delete_idx"] = None
-                            st.rerun()
-                else:
-                    if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
-                        st.session_state["confirm_delete_idx"] = orig_idx
+            if st.session_state["confirm_delete_idx"] == orig_idx:
+                c_yes, c_no = st.columns(2)
+                with c_yes:
+                    if st.button("削除を確定", key=f"yes_{orig_idx}", type="primary"):
+                        st.session_state["inventory"].pop(orig_idx)
+                        st.session_state["confirm_delete_idx"] = None
+                        save_inventory(st.session_state["inventory"])
                         st.rerun()
+                with c_no:
+                    if st.button("キャンセル", key=f"no_{orig_idx}", type="secondary"):
+                        st.session_state["confirm_delete_idx"] = None
+                        st.rerun()
+            else:
+                if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
+                    st.session_state["confirm_delete_idx"] = orig_idx
+                    st.rerun()
 
         st.markdown("")
         if st.button("期限の近い食材でレシピを見る（AIタブへ）", type="primary"):
@@ -794,17 +800,14 @@ with tab_recipe:
             api_key = temp_key.strip()
 
     with st.container(border=True):
-        col_cat, col_srv = st.columns(2)
-        with col_cat:
-            category = st.selectbox(
-                "ジャンル",
-                ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
-            )
-        with col_srv:
-            servings = st.selectbox(
-                "分量目安",
-                ["1人前", "2人前", "3〜4人前"],
-            )
+        category = st.selectbox(
+            "ジャンル",
+            ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
+        )
+        servings = st.selectbox(
+            "分量目安",
+            ["1人前", "2人前", "3〜4人前"],
+        )
 
         st.markdown("**買い足しOKな不足食材数**")
         missing_options = [0, 1, 2, 3, 4, 5]
