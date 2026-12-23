@@ -21,185 +21,191 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
     .stApp {
-        background: #faf7f3;
-        overflow-x: clip;
+        background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 45%, #f7f1ea 100%);
     }
     [data-testid="stHeader"] {
         background: transparent;
     }
     .block-container {
-        max-width: 540px;
-        width: 100%;
-        padding-top: calc(env(safe-area-inset-top) + 2.2rem);
-        padding-bottom: 3.5rem;
-        overflow-x: clip;
+        max-width: 560px;
+        padding-top: calc(env(safe-area-inset-top) + 2.5rem);
+        padding-bottom: 3rem;
     }
-    [data-testid="column"] {
-        min-width: 0 !important;
-    }
-
-    .brand-eyebrow {
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #e05a2b;
-        letter-spacing: 0.02em;
-        margin-bottom: 2px;
-    }
-    .page-title {
-        font-size: 26px;
+    .header-style {
+        background: linear-gradient(135deg, #ff7f50 0%, #ff976d 100%);
+        padding: 15px 18px;
+        border-radius: 18px;
+        color: #ffffff;
+        text-align: center;
         font-weight: 800;
-        color: #1c1917;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
-        margin: 0;
-    }
-    .page-subtitle {
-        font-size: 13px;
-        color: #78716c;
-        margin-top: 4px;
+        font-size: 19px;
+        letter-spacing: 0.02em;
+        box-shadow: 0 8px 20px rgba(255, 127, 80, 0.2);
         margin-bottom: 14px;
     }
-
+    .header-sub {
+        font-size: 11.5px;
+        font-weight: 500;
+        opacity: 0.94;
+        margin-top: 2px;
+    }
     .stTabs [data-baseweb="tab-list"] {
-        gap: 4px;
-        background-color: #efe8df;
+        gap: 6px;
+        background-color: #f2e8dd;
         padding: 4px;
-        border-radius: 12px;
-        margin-bottom: 16px;
+        border-radius: 14px;
+        margin-bottom: 14px;
     }
     .stTabs [data-baseweb="tab"] {
         flex: 1;
-        min-width: 0;
-        border-radius: 9px;
+        border-radius: 10px;
         padding: 8px 6px;
         font-weight: 700;
         font-size: 13px;
-        color: #57534e;
+        color: #6b5b50;
     }
     .stTabs [aria-selected="true"] {
         background-color: #ffffff !important;
-        color: #1c1917 !important;
-        box-shadow: 0 1px 4px rgba(28, 25, 23, 0.08);
+        color: #d95326 !important;
+        box-shadow: 0 2px 8px rgba(60, 35, 20, 0.08);
     }
 
+    /* プライマリボタン（フォーム送信・AI実行） */
     .stButton>button[kind="primary"],
     .stFormSubmitButton>button {
-        background-color: #e05a2b;
+        background-color: #ff7f50;
         color: #ffffff;
-        border-radius: 12px;
+        border-radius: 13px;
         font-weight: 700;
-        font-size: 14px;
         border: none;
-        min-height: 46px;
+        min-height: 44px;
         width: 100%;
-        box-shadow: 0 4px 12px rgba(224, 90, 43, 0.18);
-        transition: background-color 0.15s ease, transform 0.1s ease;
+        box-shadow: 0 3px 10px rgba(255, 127, 80, 0.18);
+        transition: transform 0.12s ease, background-color 0.15s ease;
     }
     .stButton>button[kind="primary"]:hover,
     .stFormSubmitButton>button:hover {
-        background-color: #c94b20;
+        background-color: #f26838;
         color: #ffffff;
     }
-    .stButton>button[kind="primary"]:active,
-    .stFormSubmitButton>button:active {
-        transform: scale(0.99);
-    }
 
+    /* セカンダリボタン（写真切替・削除・リセット） */
     .stButton>button[kind="secondary"] {
         background-color: #ffffff;
-        color: #44403c;
-        border: 1px solid #e7dfd5;
-        border-radius: 10px;
+        color: #6b5b50;
+        border: 1px solid #e3d5c5;
+        border-radius: 11px;
         font-weight: 600;
-        font-size: 12px;
+        font-size: 12.5px;
         min-height: 36px;
-        padding: 0 6px;
         width: 100%;
         box-shadow: none;
     }
     .stButton>button[kind="secondary"]:hover {
-        background-color: #fff6f1;
-        color: #c94b20;
-        border-color: #f3b59b;
+        background-color: #fff6f0;
+        color: #d95326;
+        border-color: #ff9f7a;
     }
 
-    .flat-row {
+    /* st.container(border=True) をカード風に整形 */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #ffffff;
+        border: 1px solid #efe3d6 !important;
+        border-radius: 18px !important;
+        padding: 4px 6px;
+        margin-bottom: 12px;
+        box-shadow: 0 3px 12px rgba(45, 30, 20, 0.035);
+    }
+
+    .summary-strip {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .summary-pill {
+        flex: 1;
+        background: #ffffff;
+        border: 1px solid #efe3d6;
+        border-radius: 14px;
+        padding: 10px 10px;
+        text-align: center;
+    }
+    .summary-num {
+        font-size: 18px;
+        font-weight: 800;
+        color: #231f1d;
+        line-height: 1.15;
+    }
+    .summary-lbl {
+        font-size: 11px;
+        color: #736860;
+        margin-top: 2px;
+    }
+    .food-card {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 8px;
-        padding: 11px 12px;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 15px;
         background-color: #ffffff;
-        border: 1px solid #ece4da;
-        border-left-width: 4px;
-        border-radius: 12px;
-        margin-bottom: 6px;
-        min-width: 0;
+        border: 1px solid #efe3d6;
+        border-left-width: 5px;
+        box-shadow: 0 2px 8px rgba(45, 30, 20, 0.03);
     }
-    .flat-row > div:first-child {
-        min-width: 0;
+    .food-name {
+        font-size: 15.5px;
+        font-weight: 800;
+        color: #231f1d;
     }
-    .flat-name {
-        font-size: 15px;
-        font-weight: 700;
-        color: #1c1917;
-        line-height: 1.25;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .flat-sub {
-        font-size: 11px;
-        color: #78716c;
+    .food-meta {
+        font-size: 12px;
+        color: #736860;
         margin-top: 2px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
-    .flat-badge {
+    .food-badge {
         flex-shrink: 0;
-        font-size: 11px;
+        font-size: 11.5px;
         font-weight: 700;
-        padding: 4px 8px;
+        padding: 5px 10px;
         border-radius: 999px;
         white-space: nowrap;
     }
-
     .ing-chip {
         display: inline-block;
-        background-color: #faf7f3;
-        border: 1px solid #e7dfd5;
-        color: #292524;
+        background-color: #fff4ed;
+        border: 1px solid #ffd4bc;
+        color: #2f2622;
         border-radius: 999px;
-        padding: 4px 11px;
-        font-size: 12.5px;
-        margin: 0 6px 6px 0;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #ffffff;
-        border: 1px solid #ece4da !important;
-        border-radius: 14px !important;
-        margin-bottom: 10px;
+        padding: 5px 12px;
+        font-size: 13px;
+        margin: 0 6px 8px 0;
     }
     [data-testid="stExpander"] {
         background-color: #ffffff;
-        border: 1px solid #ece4da;
-        border-radius: 14px;
-        margin-bottom: 10px;
+        border: 1px solid #efe3d6;
+        border-radius: 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 12px rgba(45, 30, 20, 0.04);
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+st.markdown(
+    """
+    <div class="header-style">
+        🍳 Coocbot
+        <div class="header-sub">期限管理 × 写真読み取り × AI献立</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 # =============================
-# 2. 永続化ファイル・表記ゆれ辞書・モデル候補
+# 2. 永続化ファイル・表記ゆれ辞書
 # =============================
 DATA_FILE = Path(__file__).with_name("inventory.json")
 
@@ -247,7 +253,7 @@ MODEL_CANDIDATES = [
 # 3. ヘルパー関数
 # =============================
 def normalize_ingredient(name: str) -> str:
-    cleaned = (name or "").strip()
+    cleaned = name.strip()
     return INGREDIENT_ALIASES.get(cleaned, cleaned)
 
 
@@ -320,12 +326,12 @@ def parse_limit_days(limit_text: str) -> tuple[int | None, str]:
 
 def get_badge_style(days: int | None) -> tuple[str, str, str, str]:
     if days is not None and days < 0:
-        return "#dc2626", "#fef2f2", "#b91c1c", "期限切れ"
+        return "#d93025", "#fce8e6", "#b3261e", "期限切れ"
     if days == 0:
-        return "#e05a2b", "#fff3ec", "#c2410c", "今日まで"
+        return "#ff7f50", "#fff0e8", "#c44e22", "今日まで"
     if days == 1:
-        return "#d97706", "#fffbeb", "#b45309", "明日まで"
-    return "#16a34a", "#f0fdf4", "#15803d", "余裕あり"
+        return "#e37400", "#fef7e0", "#b06000", "明日まで"
+    return "#2e7d32", "#e8f5e9", "#1b5e20", "余裕あり"
 
 
 def load_inventory() -> list[dict]:
@@ -333,7 +339,7 @@ def load_inventory() -> list[dict]:
         try:
             data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
             if isinstance(data, list):
-                return [row for row in data if isinstance(row, dict)]
+                return data
         except (json.JSONDecodeError, OSError):
             pass
     save_inventory(DEFAULT_INVENTORY)
@@ -349,7 +355,7 @@ def save_inventory(items: list[dict]) -> None:
 
 def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
     name = normalize_ingredient(name_raw)
-    cleaned_limit = (limit_text or "").strip()
+    cleaned_limit = limit_text.strip()
     if not name:
         return False, "食材名を入力してください。"
     if not cleaned_limit:
@@ -361,7 +367,7 @@ def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
         (
             row
             for row in st.session_state["inventory"]
-            if normalize_ingredient(str(row.get("name", ""))) == name
+            if normalize_ingredient(row["name"]) == name
         ),
         None,
     )
@@ -508,12 +514,12 @@ def generate_ai_recipes(
 
     sorted_items = []
     for item in inventory:
-        norm_name = normalize_ingredient(str(item.get("name", "")))
-        days, label = parse_limit_days(str(item.get("limit", "")))
+        norm_name = normalize_ingredient(item["name"])
+        days, label = parse_limit_days(item.get("limit", ""))
         sorted_items.append(
             {
                 "name": norm_name,
-                "limit": str(item.get("limit", "")),
+                "limit": item.get("limit", ""),
                 "status": label,
                 "days_left": days,
             }
@@ -560,7 +566,6 @@ def generate_ai_recipes(
     return json.loads(raw_text)
 
 
-# セッション状態初期化
 if "inventory" not in st.session_state:
     st.session_state["inventory"] = load_inventory()
 if "confirm_delete_idx" not in st.session_state:
@@ -571,52 +576,66 @@ if "photo_box_open" not in st.session_state:
     st.session_state["photo_box_open"] = False
 if "flash_message" not in st.session_state:
     st.session_state["flash_message"] = ""
-if "draft_limit" not in st.session_state:
-    st.session_state["draft_limit"] = ""
-
-st.markdown('<div class="brand-eyebrow">Coocbot</div>', unsafe_allow_html=True)
 
 # =============================
-# 4. タブ構成（左から：食材登録 / 中身 / AI）
+# 4. タブ構成
 # =============================
-tab_add, tab_list, tab_recipe = st.tabs(["食材登録", "中身", "AI"])
+tab1, tab2, tab3 = st.tabs(["➕ 食材登録", "📋 食材一覧", "✨ AIレシピ"])
 
 # --- タブ1: 食材登録 ---
-with tab_add:
-    st.markdown('<h1 class="page-title">食材を登録</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="page-subtitle">読点で複数入力OK。写真からラベル読み取りもできます</div>',
-        unsafe_allow_html=True,
-    )
-
+with tab1:
     if st.session_state["flash_message"]:
         st.success(st.session_state["flash_message"])
         st.session_state["flash_message"] = ""
 
-    photo_btn_label = "写真を閉じる" if st.session_state["photo_box_open"] else "＋ 写真から読み取る"
-    if st.button(photo_btn_label, key="toggle_photo", type="secondary"):
-        st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
-        st.rerun()
+    top_left, top_right = st.columns([3.1, 1.5], vertical_alignment="center")
+    with top_left:
+        st.subheader("食材を登録")
+    with top_right:
+        label_btn = "閉じる" if st.session_state["photo_box_open"] else "＋ 写真登録"
+        if st.button(label_btn, key="toggle_photo_box", type="secondary"):
+            st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
+            st.rerun()
+
+    with st.container(border=True):
+        with st.form("add_food_form", clear_on_submit=True):
+            food_name_raw = st.text_input("食材名（例: 卵、たまご、ひき肉）")
+            food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
+            submitted = st.form_submit_button("登録する", type="primary")
+
+            if submitted:
+                ok, msg = register_ingredients_bulk(food_name_raw, food_limit)
+                if ok:
+                    st.session_state["flash_message"] = msg
+                    st.toast(msg)
+                    st.rerun()
+                else:
+                    st.warning(msg)
 
     if st.session_state["photo_box_open"]:
         with st.container(border=True):
+            st.markdown("**写真から読み取る（撮影・選択）**")
+
             uploaded_photo = st.file_uploader(
                 "写真を撮る、またはライブラリから選択",
                 type=["jpg", "jpeg", "png", "webp"],
                 key="fridge_upload",
             )
+
             api_key_for_scan = get_api_key()
             if uploaded_photo is not None:
                 if st.button("この写真から食材を読み取る", type="primary"):
                     if not api_key_for_scan:
-                        st.error("先に「AI」タブでGemini APIキーを設定してください。")
+                        st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
                     else:
-                        with st.spinner("写真を解析中..."):
+                        with st.spinner("冷蔵庫の食材を解析中..."):
                             try:
+                                img_bytes = uploaded_photo.getvalue()
+                                mime = getattr(uploaded_photo, "type", None) or "image/jpeg"
                                 detected = extract_ingredients_from_photo(
                                     api_key=api_key_for_scan,
-                                    image_bytes=uploaded_photo.getvalue(),
-                                    mime_type=getattr(uploaded_photo, "type", None) or "image/jpeg",
+                                    image_bytes=img_bytes,
+                                    mime_type=mime,
                                 )
                                 st.session_state["scanned_items"] = detected
                                 if not detected:
@@ -652,7 +671,7 @@ with tab_add:
                     if ok:
                         added_count += 1
                 if added_count > 0:
-                    msg = f"{added_count}件の食材を反映しました！"
+                    msg = f"{added_count}件の食材を反映しました！「食材一覧」タブで確認できます。"
                     st.session_state["scanned_items"] = []
                     st.session_state["photo_box_open"] = False
                     st.session_state["flash_message"] = msg
@@ -661,102 +680,77 @@ with tab_add:
                 else:
                     st.warning("登録できる有効な食材がありませんでした。")
 
-    q1, q2, q3 = st.columns(3)
-    with q1:
-        if st.button("今日", key="quick_today", type="secondary"):
-            st.session_state["draft_limit"] = "今日まで"
-            st.rerun()
-    with q2:
-        if st.button("明日", key="quick_tomorrow", type="secondary"):
-            st.session_state["draft_limit"] = "明日まで"
-            st.rerun()
-    with q3:
-        if st.button("1週間後", key="quick_week", type="secondary"):
-            st.session_state["draft_limit"] = "1週間後"
-            st.rerun()
+# --- タブ2: 食材一覧 ---
+with tab2:
+    st.subheader("冷蔵庫の中身")
+    inventory = st.session_state["inventory"]
 
-    with st.container(border=True):
-        with st.form("add_food_form", clear_on_submit=True):
-            food_name_raw = st.text_input("食材名（例: 卵、たまご、ひき肉）")
-            food_limit = st.text_input(
-                "賞味期限",
-                value=st.session_state["draft_limit"],
-                placeholder="今日まで、明日まで、2026/12/25",
-            )
-            submitted = st.form_submit_button("登録する", type="primary")
-
-            if submitted:
-                ok, msg = register_ingredients_bulk(food_name_raw, food_limit)
-                if ok:
-                    st.session_state["draft_limit"] = ""
-                    st.session_state["flash_message"] = msg
-                    st.toast(msg)
-                    st.rerun()
-                else:
-                    st.warning(msg)
-
-# --- タブ2: 中身 ---
-with tab_list:
-    inventory = [x for x in st.session_state["inventory"] if isinstance(x, dict)]
-    indexed = []
-    for idx, item in enumerate(inventory):
-        days, label = parse_limit_days(str(item.get("limit", "")))
-        sort_key = days if days is not None else 9999
-        indexed.append((sort_key, days, label, idx, item))
-    indexed.sort(key=lambda x: (x[0], x[3]))
-
-    urgent_total = sum(1 for _, days, _, _, _ in indexed if days is not None and days <= 1)
-    subtitle = (
-        f"{len(indexed)}品のうち{urgent_total}品は、明日までに使い切ろう"
-        if indexed
-        else "まだ食材が登録されていません"
-    )
-    st.markdown('<h1 class="page-title">冷蔵庫の中身</h1>', unsafe_allow_html=True)
-    st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
-
-    if not indexed:
-        st.info("「食材登録」タブから食材を追加してください。")
+    if not inventory:
+        st.info("登録されている食材はありません。")
     else:
+        indexed = []
+        for idx, item in enumerate(inventory):
+            days, label = parse_limit_days(item.get("limit", ""))
+            sort_key = days if days is not None else 9999
+            indexed.append((sort_key, days, label, idx, item))
+        indexed.sort(key=lambda x: (x[0], x[3]))
+
+        expired_count = sum(1 for _, days, _, _, _ in indexed if days is not None and days < 0)
+        urgent_count = sum(1 for _, days, _, _, _ in indexed if days is not None and 0 <= days <= 1)
+
+        st.markdown(
+            f"""
+            <div class="summary-strip">
+                <div class="summary-pill">
+                    <div class="summary-num">{len(indexed)}</div>
+                    <div class="summary-lbl">登録数</div>
+                </div>
+                <div class="summary-pill">
+                    <div class="summary-num" style="color:#d93025;">{expired_count}</div>
+                    <div class="summary-lbl">期限切れ</div>
+                </div>
+                <div class="summary-pill">
+                    <div class="summary-num" style="color:#d95326;">{urgent_count}</div>
+                    <div class="summary-lbl">今日・明日</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         for _, days, label, orig_idx, item in indexed:
             border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
-            item_name = str(item.get("name", "食材"))
-            item_limit = str(item.get("limit", ""))
-
-            st.markdown(
-                f"""
-                <div class="flat-row" style="border-left-color: {border_color};">
-                    <div>
-                        <div class="flat-name">{item_name}</div>
-                        <div class="flat-sub">{item_limit} · {label}</div>
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div class="food-card" style="border-left-color: {border_color}; border:none; border-left:5px solid {border_color}; box-shadow:none; padding:6px 8px;">
+                        <div>
+                            <div class="food-name">{item['name']}</div>
+                            <div class="food-meta">{item['limit']}（{label}）</div>
+                        </div>
+                        <div class="food-badge" style="background-color: {badge_bg}; color: {badge_fg};">
+                            {badge_text}
+                        </div>
                     </div>
-                    <div class="flat-badge" style="background-color: {badge_bg}; color: {badge_fg};">
-                        {badge_text}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            if st.session_state["confirm_delete_idx"] == orig_idx:
-                c_yes, c_no = st.columns(2)
-                with c_yes:
-                    if st.button("削除を確定", key=f"yes_{orig_idx}", type="primary"):
-                        st.session_state["inventory"].pop(orig_idx)
-                        st.session_state["confirm_delete_idx"] = None
-                        save_inventory(st.session_state["inventory"])
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.session_state["confirm_delete_idx"] == orig_idx:
+                    c_yes, c_no = st.columns(2)
+                    with c_yes:
+                        if st.button("削除を確定", key=f"yes_{orig_idx}", type="primary"):
+                            st.session_state["inventory"].pop(orig_idx)
+                            st.session_state["confirm_delete_idx"] = None
+                            save_inventory(st.session_state["inventory"])
+                            st.rerun()
+                    with c_no:
+                        if st.button("キャンセル", key=f"no_{orig_idx}", type="secondary"):
+                            st.session_state["confirm_delete_idx"] = None
+                            st.rerun()
+                else:
+                    if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
+                        st.session_state["confirm_delete_idx"] = orig_idx
                         st.rerun()
-                with c_no:
-                    if st.button("キャンセル", key=f"no_{orig_idx}", type="secondary"):
-                        st.session_state["confirm_delete_idx"] = None
-                        st.rerun()
-            else:
-                if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
-                    st.session_state["confirm_delete_idx"] = orig_idx
-                    st.rerun()
-
-        st.markdown("")
-        if st.button("期限の近い食材でレシピを見る（AIタブへ）", type="primary"):
-            st.toast("上の「AI」タブを押して献立を作ろう！")
 
     st.divider()
     if st.button("初期サンプルデータに戻す", type="secondary"):
@@ -765,31 +759,9 @@ with tab_list:
         save_inventory(st.session_state["inventory"])
         st.rerun()
 
-# --- タブ3: AI ---
-with tab_recipe:
-    inventory = [x for x in st.session_state["inventory"] if isinstance(x, dict)]
-    urgent_names = []
-    for item in inventory:
-        days, _ = parse_limit_days(str(item.get("limit", "")))
-        if days is not None and days <= 1:
-            norm = normalize_ingredient(str(item.get("name", "")))
-            if norm:
-                urgent_names.append(norm)
-
-    unique_urgent = []
-    for n in urgent_names:
-        if n not in unique_urgent:
-            unique_urgent.append(n)
-    urgent_preview = "、".join(unique_urgent[:3])
-
-    sub_recipe = (
-        f"{urgent_preview}を優先して使います"
-        if urgent_preview
-        else "手持ち食材の期限順に献立を作ります"
-    )
-
-    st.markdown('<h1 class="page-title">献立を提案</h1>', unsafe_allow_html=True)
-    st.markdown(f'<div class="page-subtitle">{sub_recipe}</div>', unsafe_allow_html=True)
+# --- タブ3: AIレシピ ---
+with tab3:
+    st.subheader("Geminiで献立を提案")
 
     api_key = get_api_key()
     if not api_key:
@@ -800,32 +772,23 @@ with tab_recipe:
             api_key = temp_key.strip()
 
     with st.container(border=True):
-        category = st.selectbox(
-            "ジャンル",
-            ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
-        )
-        servings = st.selectbox(
-            "分量目安",
-            ["1人前", "2人前", "3〜4人前"],
-        )
-
-        st.markdown("**買い足しOKな不足食材数**")
-        missing_options = [0, 1, 2, 3, 4, 5]
-        if hasattr(st, "segmented_control"):
-            selected_missing = st.segmented_control(
-                "買い足し上限",
-                options=missing_options,
-                default=2,
-                format_func=lambda n: f"{n}品",
-                label_visibility="collapsed",
+        col_cat, col_srv = st.columns(2)
+        with col_cat:
+            category = st.selectbox(
+                "作りたいジャンル",
+                ["おまかせ", "和食", "洋食", "中華", "時短・簡単", "ヘルシー"],
             )
-            max_missing = 2 if selected_missing is None else int(selected_missing)
-        else:
-            max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
+        with col_srv:
+            servings = st.selectbox(
+                "分量目安",
+                ["1人前", "2人前", "3〜4人前"],
+            )
 
-        dish_hint = st.text_input("作りたい料理の希望（任意）", placeholder="例: ハンバーグ、カレー")
+        max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
+        dish_hint = st.text_input("作りたい料理の希望（任意・例: ハンバーグ、カレー）")
 
-    if st.button("レシピを3案つくる", type="primary"):
+    if st.button("AIにレシピを提案してもらう", type="primary"):
+        inventory = st.session_state["inventory"]
         if not inventory:
             st.warning("まずは「食材登録」タブから食材を追加してください。")
         elif not api_key:
@@ -847,12 +810,10 @@ with tab_recipe:
                     else:
                         st.success(f"{len(recipes)}件のAIレシピを提案しました！")
                         for rec in recipes:
-                            if not isinstance(rec, dict):
-                                continue
-                            title = str(rec.get("title", "おすすめレシピ"))
-                            rec_cat = str(rec.get("category", category))
-                            rec_srv = str(rec.get("servings", servings))
-                            cook_time = str(rec.get("cooking_time", ""))
+                            title = rec.get("title", "おすすめレシピ")
+                            rec_cat = rec.get("category", category)
+                            rec_srv = rec.get("servings", servings)
+                            cook_time = rec.get("cooking_time", "")
                             ingredients = rec.get("ingredients", [])
                             used = to_text_list(rec.get("used_ingredients", []))
                             missing = to_text_list(rec.get("missing_ingredients", []))
@@ -861,9 +822,9 @@ with tab_recipe:
 
                             meta_parts = [rec_cat, rec_srv]
                             if cook_time:
-                                meta_parts.append(cook_time)
+                                meta_parts.append(str(cook_time))
 
-                            with st.expander(f"{title}（{' / '.join(meta_parts)}）", expanded=True):
+                            with st.expander(f"✨ {title}（{' / '.join(meta_parts)}）", expanded=True):
                                 if reason:
                                     st.caption(reason)
 
