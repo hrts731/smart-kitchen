@@ -38,7 +38,6 @@ st.markdown(
         padding-bottom: 3.5rem;
     }
 
-    /* モック風の控えめなブランドロゴ＆見出し */
     .brand-eyebrow {
         font-size: 12.5px;
         font-weight: 700;
@@ -61,7 +60,6 @@ st.markdown(
         margin-bottom: 14px;
     }
 
-    /* 上部タブ（安定性重視・文字中心） */
     .stTabs [data-baseweb="tab-list"] {
         gap: 4px;
         background-color: #efe8df;
@@ -83,7 +81,13 @@ st.markdown(
         box-shadow: 0 1px 4px rgba(28, 25, 23, 0.08);
     }
 
-    /* プライマリボタン（主役アクションのみオレンジ） */
+    /* スマホでも横並びを維持しやすくする */
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+        align-items: center !important;
+    }
+
     .stButton>button[kind="primary"],
     .stFormSubmitButton>button {
         background-color: #e05a2b;
@@ -107,16 +111,17 @@ st.markdown(
         transform: scale(0.99);
     }
 
-    /* セカンダリボタン（クイック期限・削除・切替） */
     .stButton>button[kind="secondary"] {
         background-color: #ffffff;
         color: #44403c;
         border: 1px solid #e7dfd5;
         border-radius: 10px;
         font-weight: 600;
-        font-size: 12.5px;
+        font-size: 12px;
         min-height: 36px;
+        padding: 0 8px;
         width: 100%;
+        white-space: nowrap;
         box-shadow: none;
     }
     .stButton>button[kind="secondary"]:hover {
@@ -125,18 +130,16 @@ st.markdown(
         border-color: #f3b59b;
     }
 
-    /* フラットな1行リスト */
     .flat-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 10px;
-        padding: 12px 12px 12px 14px;
+        gap: 8px;
+        padding: 11px 12px;
         background-color: #ffffff;
         border: 1px solid #ece4da;
         border-left-width: 4px;
         border-radius: 12px;
-        margin-bottom: 6px;
     }
     .flat-name {
         font-size: 15px;
@@ -145,7 +148,7 @@ st.markdown(
         line-height: 1.25;
     }
     .flat-sub {
-        font-size: 11.5px;
+        font-size: 11px;
         color: #78716c;
         margin-top: 2px;
     }
@@ -153,12 +156,11 @@ st.markdown(
         flex-shrink: 0;
         font-size: 11px;
         font-weight: 700;
-        padding: 4px 9px;
+        padding: 4px 8px;
         border-radius: 999px;
         white-space: nowrap;
     }
 
-    /* レシピ用チップ・エキスパンダー */
     .ing-chip {
         display: inline-block;
         background-color: #faf7f3;
@@ -235,7 +237,7 @@ MODEL_CANDIDATES = [
 # 3. ヘルパー関数
 # =============================
 def normalize_ingredient(name: str) -> str:
-    cleaned = name.strip()
+    cleaned = (name or "").strip()
     return INGREDIENT_ALIASES.get(cleaned, cleaned)
 
 
@@ -321,7 +323,7 @@ def load_inventory() -> list[dict]:
         try:
             data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
             if isinstance(data, list):
-                return data
+                return [row for row in data if isinstance(row, dict)]
         except (json.JSONDecodeError, OSError):
             pass
     save_inventory(DEFAULT_INVENTORY)
@@ -337,7 +339,7 @@ def save_inventory(items: list[dict]) -> None:
 
 def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
     name = normalize_ingredient(name_raw)
-    cleaned_limit = limit_text.strip()
+    cleaned_limit = (limit_text or "").strip()
     if not name:
         return False, "食材名を入力してください。"
     if not cleaned_limit:
@@ -349,7 +351,7 @@ def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
         (
             row
             for row in st.session_state["inventory"]
-            if normalize_ingredient(row["name"]) == name
+            if normalize_ingredient(str(row.get("name", ""))) == name
         ),
         None,
     )
@@ -496,12 +498,12 @@ def generate_ai_recipes(
 
     sorted_items = []
     for item in inventory:
-        norm_name = normalize_ingredient(item["name"])
-        days, label = parse_limit_days(item.get("limit", ""))
+        norm_name = normalize_ingredient(str(item.get("name", "")))
+        days, label = parse_limit_days(str(item.get("limit", "")))
         sorted_items.append(
             {
                 "name": norm_name,
-                "limit": item.get("limit", ""),
+                "limit": str(item.get("limit", "")),
                 "status": label,
                 "days_left": days,
             }
@@ -561,89 +563,15 @@ if "flash_message" not in st.session_state:
     st.session_state["flash_message"] = ""
 if "draft_limit" not in st.session_state:
     st.session_state["draft_limit"] = ""
-if "active_tab_hint" not in st.session_state:
-    st.session_state["active_tab_hint"] = "list"
 
-# ブランドロゴ（モック風）
 st.markdown('<div class="brand-eyebrow">Coocbot</div>', unsafe_allow_html=True)
 
 # =============================
-# 4. タブ構成
+# 4. タブ構成（左から：食材登録 / 中身 / AI）
 # =============================
-tab_list, tab_add, tab_recipe = st.tabs(["食材一覧", "食材登録", "AIレシピ"])
+tab_add, tab_list, tab_recipe = st.tabs(["食材登録", "中身", "AI"])
 
-# --- タブ1: 食材一覧（最優先・フラット1行リスト＋2段階削除） ---
-with tab_list:
-    inventory = st.session_state["inventory"]
-    indexed = []
-    for idx, item in enumerate(inventory):
-        days, label = parse_limit_days(item.get("limit", ""))
-        sort_key = days if days is not None else 9999
-        indexed.append((sort_key, days, label, idx, item))
-    indexed.sort(key=lambda x: (x[0], x[3]))
-
-    urgent_total = sum(1 for _, days, _, _, _ in indexed if days is not None and days <= 1)
-    subtitle = (
-        f"{len(indexed)}品のうち{urgent_total}品は、明日までに使い切ろう"
-        if indexed
-        else "まだ食材が登録されていません"
-    )
-    st.markdown('<h1 class="page-title">冷蔵庫の中身</h1>', unsafe_allow_html=True)
-    st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
-
-    if not indexed:
-        st.info("「食材登録」タブから食材を追加してください。")
-    else:
-        for _, days, label, orig_idx, item in indexed:
-            border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
-            col_item, col_act = st.columns([5.3, 1.3], vertical_alignment="center")
-
-            with col_item:
-                st.markdown(
-                    f"""
-                    <div class="flat-row" style="border-left-color: {border_color};">
-                        <div>
-                            <div class="flat-name">{item['name']}</div>
-                            <div class="flat-sub">{item['limit']} · {label}</div>
-                        </div>
-                        <div class="flat-badge" style="background-color: {badge_bg}; color: {badge_fg};">
-                            {badge_text}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-
-            with col_act:
-                if st.session_state["confirm_delete_idx"] == orig_idx:
-                    c_yes, c_no = st.columns(2)
-                    with c_yes:
-                        if st.button("確定", key=f"yes_{orig_idx}", type="primary"):
-                            st.session_state["inventory"].pop(orig_idx)
-                            st.session_state["confirm_delete_idx"] = None
-                            save_inventory(st.session_state["inventory"])
-                            st.rerun()
-                    with c_no:
-                        if st.button("取消", key=f"no_{orig_idx}", type="secondary"):
-                            st.session_state["confirm_delete_idx"] = None
-                            st.rerun()
-                else:
-                    if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
-                        st.session_state["confirm_delete_idx"] = orig_idx
-                        st.rerun()
-
-        st.markdown("")
-        if st.button("期限の近い食材でレシピを見る（AIレシピタブへ）", type="primary"):
-            st.toast("上の「AIレシピ」タブを押して献立を作ろう！")
-
-    st.divider()
-    if st.button("初期サンプルデータに戻す", type="secondary"):
-        st.session_state["inventory"] = [dict(x) for x in DEFAULT_INVENTORY]
-        st.session_state["confirm_delete_idx"] = None
-        save_inventory(st.session_state["inventory"])
-        st.rerun()
-
-# --- タブ2: 食材登録（手入力＋クイック期限＋写真OCR） ---
+# --- タブ1: 食材登録 ---
 with tab_add:
     st.markdown('<h1 class="page-title">食材を登録</h1>', unsafe_allow_html=True)
     st.markdown('<div class="page-subtitle">読点で複数入力OK。写真からラベル読み取りもできます</div>', unsafe_allow_html=True)
@@ -652,8 +580,7 @@ with tab_add:
         st.success(st.session_state["flash_message"])
         st.session_state["flash_message"] = ""
 
-    # 写真登録エリア（折りたたみ切替）
-    top_l, top_r = st.columns([3.2, 1.4], vertical_alignment="center")
+    top_l, top_r = st.columns([2.6, 1.4], vertical_alignment="center")
     with top_l:
         st.markdown("**写真から読み取る**")
     with top_r:
@@ -673,7 +600,7 @@ with tab_add:
             if uploaded_photo is not None:
                 if st.button("この写真から食材を読み取る", type="primary"):
                     if not api_key_for_scan:
-                        st.error("先に「AIレシピ」タブでGemini APIキーを設定してください。")
+                        st.error("先に「AI」タブでGemini APIキーを設定してください。")
                     else:
                         with st.spinner("写真を解析中..."):
                             try:
@@ -725,7 +652,6 @@ with tab_add:
                 else:
                     st.warning("登録できる有効な食材がありませんでした。")
 
-    # クイック期限ボタン（フォーム外で値をセット）
     q1, q2, q3 = st.columns(3)
     with q1:
         if st.button("今日", key="quick_today", type="secondary"):
@@ -760,15 +686,96 @@ with tab_add:
                 else:
                     st.warning(msg)
 
-# --- タブ3: AIレシピ ---
+# --- タブ2: 中身 ---
+with tab_list:
+    inventory = [x for x in st.session_state["inventory"] if isinstance(x, dict)]
+    indexed = []
+    for idx, item in enumerate(inventory):
+        days, label = parse_limit_days(str(item.get("limit", "")))
+        sort_key = days if days is not None else 9999
+        indexed.append((sort_key, days, label, idx, item))
+    indexed.sort(key=lambda x: (x[0], x[3]))
+
+    urgent_total = sum(1 for _, days, _, _, _ in indexed if days is not None and days <= 1)
+    subtitle = (
+        f"{len(indexed)}品のうち{urgent_total}品は、明日までに使い切ろう"
+        if indexed
+        else "まだ食材が登録されていません"
+    )
+    st.markdown('<h1 class="page-title">冷蔵庫の中身</h1>', unsafe_allow_html=True)
+    st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
+
+    if not indexed:
+        st.info("「食材登録」タブから食材を追加してください。")
+    else:
+        for _, days, label, orig_idx, item in indexed:
+            border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
+            item_name = str(item.get("name", "食材"))
+            item_limit = str(item.get("limit", ""))
+            col_item, col_act = st.columns([4.4, 1.3], vertical_alignment="center")
+
+            with col_item:
+                st.markdown(
+                    f"""
+                    <div class="flat-row" style="border-left-color: {border_color};">
+                        <div>
+                            <div class="flat-name">{item_name}</div>
+                            <div class="flat-sub">{item_limit} · {label}</div>
+                        </div>
+                        <div class="flat-badge" style="background-color: {badge_bg}; color: {badge_fg};">
+                            {badge_text}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            with col_act:
+                if st.session_state["confirm_delete_idx"] == orig_idx:
+                    c_yes, c_no = st.columns(2)
+                    with c_yes:
+                        if st.button("確定", key=f"yes_{orig_idx}", type="primary"):
+                            st.session_state["inventory"].pop(orig_idx)
+                            st.session_state["confirm_delete_idx"] = None
+                            save_inventory(st.session_state["inventory"])
+                            st.rerun()
+                    with c_no:
+                        if st.button("取消", key=f"no_{orig_idx}", type="secondary"):
+                            st.session_state["confirm_delete_idx"] = None
+                            st.rerun()
+                else:
+                    if st.button("削除", key=f"del_{orig_idx}", type="secondary"):
+                        st.session_state["confirm_delete_idx"] = orig_idx
+                        st.rerun()
+
+        st.markdown("")
+        if st.button("期限の近い食材でレシピを見る（AIタブへ）", type="primary"):
+            st.toast("上の「AI」タブを押して献立を作ろう！")
+
+    st.divider()
+    if st.button("初期サンプルデータに戻す", type="secondary"):
+        st.session_state["inventory"] = [dict(x) for x in DEFAULT_INVENTORY]
+        st.session_state["confirm_delete_idx"] = None
+        save_inventory(st.session_state["inventory"])
+        st.rerun()
+
+# --- タブ3: AI ---
 with tab_recipe:
-    inventory = st.session_state["inventory"]
+    inventory = [x for x in st.session_state["inventory"] if isinstance(x, dict)]
     urgent_names = []
     for item in inventory:
-        days, _ = parse_limit_days(item.get("limit", ""))
+        days, _ = parse_limit_days(str(item.get("limit", "")))
         if days is not None and days <= 1:
-            urgent_names.append(normalize_ingredient(item["name"]))
-    urgent_preview = "、".join(dict.fromkeys(urgent_names)[:3])
+            norm = normalize_ingredient(str(item.get("name", "")))
+            if norm:
+                urgent_names.append(norm)
+
+    unique_urgent = []
+    for n in urgent_names:
+        if n not in unique_urgent:
+            unique_urgent.append(n)
+    urgent_preview = "、".join(unique_urgent[:3])
+
     sub_recipe = (
         f"{urgent_preview}を優先して使います"
         if urgent_preview
@@ -837,10 +844,12 @@ with tab_recipe:
                     else:
                         st.success(f"{len(recipes)}件のAIレシピを提案しました！")
                         for rec in recipes:
-                            title = rec.get("title", "おすすめレシピ")
-                            rec_cat = rec.get("category", category)
-                            rec_srv = rec.get("servings", servings)
-                            cook_time = rec.get("cooking_time", "")
+                            if not isinstance(rec, dict):
+                                continue
+                            title = str(rec.get("title", "おすすめレシピ"))
+                            rec_cat = str(rec.get("category", category))
+                            rec_srv = str(rec.get("servings", servings))
+                            cook_time = str(rec.get("cooking_time", ""))
                             ingredients = rec.get("ingredients", [])
                             used = to_text_list(rec.get("used_ingredients", []))
                             missing = to_text_list(rec.get("missing_ingredients", []))
@@ -849,7 +858,7 @@ with tab_recipe:
 
                             meta_parts = [rec_cat, rec_srv]
                             if cook_time:
-                                meta_parts.append(str(cook_time))
+                                meta_parts.append(cook_time)
 
                             with st.expander(f"{title}（{' / '.join(meta_parts)}）", expanded=True):
                                 if reason:
