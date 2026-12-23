@@ -33,22 +33,16 @@ st.markdown(
         padding-bottom: 3.2rem;
     }
     .header-style {
-        background: linear-gradient(135deg, #e86a33 0%, #ff8c5a 58%, #1f6f68 155%);
-        padding: 16px 20px;
-        border-radius: 20px;
+        background-color: #e05a2b;
+        padding: 13px 18px;
+        border-radius: 16px;
         color: #ffffff;
         text-align: center;
         font-weight: 800;
-        font-size: 20px;
-        letter-spacing: 0.02em;
-        box-shadow: 0 10px 24px rgba(31, 41, 55, 0.14);
+        font-size: 19px;
+        letter-spacing: 0.03em;
+        box-shadow: 0 4px 12px rgba(224, 90, 43, 0.16);
         margin-bottom: 14px;
-    }
-    .header-sub {
-        font-size: 11.5px;
-        font-weight: 500;
-        opacity: 0.95;
-        margin-top: 3px;
     }
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
@@ -74,32 +68,36 @@ st.markdown(
     /* プライマリボタン（通常操作＝オレンジ） */
     .stButton>button[kind="primary"],
     .stFormSubmitButton>button {
-        background: linear-gradient(135deg, #e86a33 0%, #f47d47 100%);
+        background-color: #e05a2b;
         color: #ffffff;
         border-radius: 13px;
         font-weight: 700;
         border: none;
         min-height: 45px;
         width: 100%;
-        box-shadow: 0 4px 12px rgba(232, 106, 51, 0.24);
-        transition: transform 0.12s ease, filter 0.15s ease;
+        box-shadow: 0 4px 12px rgba(224, 90, 43, 0.2);
+        transition: transform 0.12s ease, background-color 0.15s ease;
     }
     .stButton>button[kind="primary"]:hover,
     .stFormSubmitButton>button:hover {
-        filter: brightness(0.95);
+        background-color: #c84b1b;
         color: #ffffff;
     }
 
-    /* AIアクション専用ボタン（青緑＝AIの入口を明確化） */
-    .ai-cta .stButton>button {
+    /* AIアクション専用ボタン（key="ai" / key="ai_photo" で確実に適用） */
+    .st-key-ai button,
+    .st-key-ai_photo button {
         background: linear-gradient(135deg, #175c56 0%, #248279 100%) !important;
         color: #ffffff !important;
         border-radius: 14px !important;
         font-weight: 800 !important;
+        border: none !important;
         min-height: 50px !important;
-        box-shadow: 0 6px 16px rgba(23, 92, 86, 0.28) !important;
+        width: 100% !important;
+        box-shadow: 0 6px 16px rgba(23, 92, 86, 0.26) !important;
     }
-    .ai-cta .stButton>button:hover {
+    .st-key-ai button:hover,
+    .st-key-ai_photo button:hover {
         filter: brightness(0.94) !important;
         color: #ffffff !important;
     }
@@ -248,15 +246,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="header-style">
-        🍳 Coocbot
-        <div class="header-sub">期限管理 × AI写真OCR × AI献立</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+st.markdown('<div class="header-style">🍳 Coocbot</div>', unsafe_allow_html=True)
 
 # =============================
 # 2. 永続化ファイル・表記ゆれ辞書
@@ -299,7 +289,6 @@ DEFAULT_INVENTORY = [
 
 MODEL_CANDIDATES = [
     "gemini-3.5-flash-lite",
-    "gemini-2.5-flash-lite",
 ]
 
 
@@ -513,8 +502,8 @@ def generate_with_fallback(client: genai.Client, contents: list | str) -> str:
 
 def format_friendly_ai_error(err: Exception) -> str:
     if is_transient_error(err):
-        return "現在Geminiサーバーが混み合っています。数十秒ほど待ってからもう一度試してください。"
-    return f"AI呼び出しでエラーが出ました: {err}"
+        return "サーバーが混み合っています。少し時間をおいてもう一度試してください。"
+    return "うまく作れませんでした。もう一度試してください。"
 
 
 def extract_ingredients_from_photo(
@@ -630,8 +619,8 @@ if "photo_box_open" not in st.session_state:
     st.session_state["photo_box_open"] = False
 if "flash_message" not in st.session_state:
     st.session_state["flash_message"] = ""
-if "dish_hint_preset" not in st.session_state:
-    st.session_state["dish_hint_preset"] = ""
+if "ai_recipes_cache" not in st.session_state:
+    st.session_state["ai_recipes_cache"] = []
 
 # =============================
 # 4. タブ構成
@@ -653,21 +642,7 @@ with tab1:
             st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
             st.rerun()
 
-    with st.container(border=True):
-        with st.form("add_food_form", clear_on_submit=True):
-            food_name_raw = st.text_input("食材名（例: 卵、たまご、ひき肉）")
-            food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
-            submitted = st.form_submit_button("登録する", type="primary")
-
-            if submitted:
-                ok, msg = register_ingredients_bulk(food_name_raw, food_limit)
-                if ok:
-                    st.session_state["flash_message"] = msg
-                    st.toast(msg)
-                    st.rerun()
-                else:
-                    st.warning(msg)
-
+    # 写真登録を手入力フォームより上に配置
     if st.session_state["photo_box_open"]:
         with st.container(border=True):
             st.markdown("**AI写真読み取り（撮影・選択）**")
@@ -680,10 +655,7 @@ with tab1:
 
             api_key_for_scan = get_api_key()
             if uploaded_photo is not None:
-                st.markdown('<div class="ai-cta">', unsafe_allow_html=True)
-                scan_clicked = st.button("AIでこの写真から食材を読み取る")
-                st.markdown("</div>", unsafe_allow_html=True)
-                if scan_clicked:
+                if st.button("AIでこの写真から食材を読み取る", key="ai_photo"):
                     if not api_key_for_scan:
                         st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
                     else:
@@ -700,7 +672,7 @@ with tab1:
                                 if not detected:
                                     st.info("食材を特定できませんでした。明るい場所で撮り直してみてください。")
                             except json.JSONDecodeError:
-                                st.error("解析結果の読み取りに失敗しました。もう一度試してください。")
+                                st.error("うまく作れませんでした。もう一度試してください。")
                             except Exception as e:
                                 st.error(format_friendly_ai_error(e))
 
@@ -738,6 +710,21 @@ with tab1:
                     st.rerun()
                 else:
                     st.warning("登録できる有効な食材がありませんでした。")
+
+    with st.container(border=True):
+        with st.form("add_food_form", clear_on_submit=True):
+            food_name_raw = st.text_input("食材名（例: 卵、たまご、ひき肉）")
+            food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
+            submitted = st.form_submit_button("登録する", type="primary")
+
+            if submitted:
+                ok, msg = register_ingredients_bulk(food_name_raw, food_limit)
+                if ok:
+                    st.session_state["flash_message"] = msg
+                    st.toast(msg)
+                    st.rerun()
+                else:
+                    st.warning(msg)
 
 # --- タブ2: 食材一覧 ---
 with tab2:
@@ -854,20 +841,6 @@ with tab3:
             st.session_state["runtime_api_key"] = temp_key.strip()
             api_key = temp_key.strip()
 
-    p1, p2, p3 = st.columns(3)
-    with p1:
-        if st.button("炒め物系", key="preset_stir", type="secondary"):
-            st.session_state["dish_hint_preset"] = "炒め物"
-            st.rerun()
-    with p2:
-        if st.button("丼・ご飯もの", key="preset_bowl", type="secondary"):
-            st.session_state["dish_hint_preset"] = "丼もの"
-            st.rerun()
-    with p3:
-        if st.button("スープ・鍋", key="preset_soup", type="secondary"):
-            st.session_state["dish_hint_preset"] = "スープ"
-            st.rerun()
-
     with st.container(border=True):
         col_cat, col_srv = st.columns(2)
         with col_cat:
@@ -882,20 +855,17 @@ with tab3:
             )
 
         max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
-        dish_hint = st.text_input(
-            "作りたい料理の希望（任意・例: ハンバーグ、カレー）",
-            value=st.session_state["dish_hint_preset"],
-        )
+        dish_hint = st.text_input("作りたい料理の希望（任意・例: ハンバーグ、カレー）")
 
-    st.markdown('<div class="ai-cta">', unsafe_allow_html=True)
-    ai_submit = st.button("AIにレシピを提案してもらう")
-    st.markdown("</div>", unsafe_allow_html=True)
+    ai_status = st.empty()
+    ai_submit = st.button("AIにレシピを提案してもらう", key="ai")
 
     if ai_submit:
+        ai_status.empty()
         if not inventory:
-            st.warning("まずは「食材登録」タブから食材を追加してください。")
+            ai_status.warning("まずは「食材登録」タブから食材を追加してください。")
         elif not api_key:
-            st.error("APIキーを入力するか、環境変数 `GEMINI_API_KEY` を設定してください。")
+            ai_status.error("APIキーを入力するか、環境変数 `GEMINI_API_KEY` を設定してください。")
         else:
             with st.spinner("Geminiが分量つきレシピを考えています..."):
                 try:
@@ -909,48 +879,51 @@ with tab3:
                     )
                     recipes = result.get("recipes", [])
                     if not recipes:
-                        st.info("提案が返りませんでした。条件を緩めてもう一度試してみてください。")
+                        st.session_state["ai_recipes_cache"] = []
+                        ai_status.info("提案が返りませんでした。条件を緩めてもう一度試してみてください。")
                     else:
-                        st.success(f"{len(recipes)}件のAIレシピを提案しました！")
-                        for rec in recipes:
-                            title = rec.get("title", "おすすめレシピ")
-                            rec_cat = rec.get("category", category)
-                            rec_srv = rec.get("servings", servings)
-                            cook_time = rec.get("cooking_time", "")
-                            ingredients = rec.get("ingredients", [])
-                            used = to_text_list(rec.get("used_ingredients", []))
-                            missing = to_text_list(rec.get("missing_ingredients", []))
-                            reason = str(rec.get("reason", "")).strip()
-                            steps = to_text_list(rec.get("steps", []))
-
-                            meta_parts = [rec_cat, rec_srv]
-                            if cook_time:
-                                meta_parts.append(str(cook_time))
-
-                            with st.expander(f"✨ {title}（{' / '.join(meta_parts)}）", expanded=True):
-                                if reason:
-                                    st.caption(reason)
-
-                                if ingredients:
-                                    st.markdown("**材料・調味料**")
-                                    chips_html = "".join(
-                                        f'<span class="ing-chip">{ing.get("name", "")}：<b>{ing.get("amount", "")}</b></span>'
-                                        for ing in ingredients
-                                        if isinstance(ing, dict)
-                                    )
-                                    st.markdown(chips_html, unsafe_allow_html=True)
-
-                                if used:
-                                    st.write(f"**手持ちで使う食材:** {', '.join(used)}")
-                                if missing:
-                                    st.write(f"**買い足し候補:** {', '.join(missing)}")
-                                if steps:
-                                    formatted_steps = []
-                                    for i, s in enumerate(steps):
-                                        cleaned_step = re.sub(r"^\s*\d+[.)．]\s*", "", s).lstrip()
-                                        formatted_steps.append(f"{i + 1}. {cleaned_step}")
-                                    st.markdown("**作り方:**\n" + "\n".join(formatted_steps))
+                        st.session_state["ai_recipes_cache"] = recipes
+                        ai_status.success(f"{len(recipes)}件のAIレシピを提案しました！")
                 except json.JSONDecodeError:
-                    st.error("AIの返答をJSONとして読み取れませんでした。もう一度押してみてください。")
+                    ai_status.error("うまく作れませんでした。もう一度試してください。")
                 except Exception as e:
-                    st.error(format_friendly_ai_error(e))
+                    ai_status.error(format_friendly_ai_error(e))
+
+    for rec in st.session_state["ai_recipes_cache"]:
+        title = rec.get("title", "おすすめレシピ")
+        rec_cat = rec.get("category", category)
+        rec_srv = rec.get("servings", servings)
+        cook_time = rec.get("cooking_time", "")
+        ingredients = rec.get("ingredients", [])
+        used = to_text_list(rec.get("used_ingredients", []))
+        missing = to_text_list(rec.get("missing_ingredients", []))
+        reason = str(rec.get("reason", "")).strip()
+        steps = to_text_list(rec.get("steps", []))
+
+        meta_parts = [rec_cat, rec_srv]
+        if cook_time:
+            meta_parts.append(str(cook_time))
+
+        with st.expander(f"✨ {title}（{' / '.join(meta_parts)}）", expanded=True):
+            if reason:
+                st.caption(reason)
+
+            if ingredients:
+                st.markdown("**材料・調味料**")
+                chips_html = "".join(
+                    f'<span class="ing-chip">{ing.get("name", "")}：<b>{ing.get("amount", "")}</b></span>'
+                    for ing in ingredients
+                    if isinstance(ing, dict)
+                )
+                st.markdown(chips_html, unsafe_allow_html=True)
+
+            if used:
+                st.write(f"**手持ちで使う食材:** {', '.join(used)}")
+            if missing:
+                st.write(f"**買い足し候補:** {', '.join(missing)}")
+            if steps:
+                formatted_steps = []
+                for i, s in enumerate(steps):
+                    cleaned_step = re.sub(r"^\s*\d+[.)．]\s*", "", s).lstrip()
+                    formatted_steps.append(f"{i + 1}. {cleaned_step}")
+                st.markdown("**作り方:**\n" + "\n".join(formatted_steps))
