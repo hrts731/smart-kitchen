@@ -22,37 +22,37 @@ st.markdown(
     """
     <style>
     .stApp {
-        background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 45%, #f7f1ea 100%);
+        background: linear-gradient(180deg, #fff7ef 0%, #faf5ee 48%, #f3ece2 100%);
     }
     [data-testid="stHeader"] {
         background: transparent;
     }
     .block-container {
         max-width: 560px;
-        padding-top: calc(env(safe-area-inset-top) + 2.5rem);
-        padding-bottom: 3rem;
+        padding-top: calc(env(safe-area-inset-top) + 2.4rem);
+        padding-bottom: 3.2rem;
     }
     .header-style {
-        background: linear-gradient(135deg, #ff7f50 0%, #ff976d 100%);
-        padding: 15px 18px;
-        border-radius: 18px;
+        background: linear-gradient(135deg, #e86a33 0%, #ff8c5a 58%, #1f6f68 155%);
+        padding: 16px 20px;
+        border-radius: 20px;
         color: #ffffff;
         text-align: center;
         font-weight: 800;
-        font-size: 19px;
+        font-size: 20px;
         letter-spacing: 0.02em;
-        box-shadow: 0 8px 20px rgba(255, 127, 80, 0.2);
+        box-shadow: 0 10px 24px rgba(31, 41, 55, 0.14);
         margin-bottom: 14px;
     }
     .header-sub {
         font-size: 11.5px;
         font-weight: 500;
-        opacity: 0.94;
-        margin-top: 2px;
+        opacity: 0.95;
+        margin-top: 3px;
     }
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
-        background-color: #f2e8dd;
+        background-color: #ebe1d5;
         padding: 4px;
         border-radius: 14px;
         margin-bottom: 14px;
@@ -63,38 +63,52 @@ st.markdown(
         padding: 8px 6px;
         font-weight: 700;
         font-size: 13px;
-        color: #6b5b50;
+        color: #5c4f46;
     }
     .stTabs [aria-selected="true"] {
         background-color: #ffffff !important;
-        color: #d95326 !important;
-        box-shadow: 0 2px 8px rgba(60, 35, 20, 0.08);
+        color: #c84b1b !important;
+        box-shadow: 0 2px 8px rgba(45, 30, 20, 0.08);
     }
 
-    /* プライマリボタン（フォーム送信・AI実行） */
+    /* プライマリボタン（通常操作＝オレンジ） */
     .stButton>button[kind="primary"],
     .stFormSubmitButton>button {
-        background-color: #ff7f50;
+        background: linear-gradient(135deg, #e86a33 0%, #f47d47 100%);
         color: #ffffff;
         border-radius: 13px;
         font-weight: 700;
         border: none;
-        min-height: 44px;
+        min-height: 45px;
         width: 100%;
-        box-shadow: 0 3px 10px rgba(255, 127, 80, 0.18);
-        transition: transform 0.12s ease, background-color 0.15s ease;
+        box-shadow: 0 4px 12px rgba(232, 106, 51, 0.24);
+        transition: transform 0.12s ease, filter 0.15s ease;
     }
     .stButton>button[kind="primary"]:hover,
     .stFormSubmitButton>button:hover {
-        background-color: #f26838;
+        filter: brightness(0.95);
         color: #ffffff;
     }
 
-    /* セカンダリボタン（写真切替・削除・リセット） */
+    /* AIアクション専用ボタン（青緑＝AIの入口を明確化） */
+    .ai-cta .stButton>button {
+        background: linear-gradient(135deg, #175c56 0%, #248279 100%) !important;
+        color: #ffffff !important;
+        border-radius: 14px !important;
+        font-weight: 800 !important;
+        min-height: 50px !important;
+        box-shadow: 0 6px 16px rgba(23, 92, 86, 0.28) !important;
+    }
+    .ai-cta .stButton>button:hover {
+        filter: brightness(0.94) !important;
+        color: #ffffff !important;
+    }
+
+    /* セカンダリボタン */
     .stButton>button[kind="secondary"] {
         background-color: #ffffff;
-        color: #6b5b50;
-        border: 1px solid #e3d5c5;
+        color: #5c4f46;
+        border: 1px solid #dfd2c3;
         border-radius: 11px;
         font-weight: 600;
         font-size: 12.5px;
@@ -104,18 +118,59 @@ st.markdown(
     }
     .stButton>button[kind="secondary"]:hover {
         background-color: #fff6f0;
-        color: #d95326;
-        border-color: #ff9f7a;
+        color: #c84b1b;
+        border-color: #f39d75;
     }
 
-    /* st.container(border=True) をカード風に整形 */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #ffffff;
-        border: 1px solid #efe3d6 !important;
+        border: 1px solid #e9dccd !important;
         border-radius: 18px !important;
         padding: 4px 6px;
         margin-bottom: 12px;
-        box-shadow: 0 3px 12px rgba(45, 30, 20, 0.035);
+        box-shadow: 0 4px 14px rgba(45, 30, 20, 0.04);
+    }
+
+    .ai-hero {
+        background: linear-gradient(135deg, #153e3b 0%, #1f6f68 100%);
+        color: #ffffff;
+        border-radius: 18px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 20px rgba(21, 62, 59, 0.18);
+    }
+    .ai-hero-tag {
+        display: inline-block;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 9px;
+        border-radius: 999px;
+        margin-bottom: 6px;
+    }
+    .ai-hero-title {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+    .ai-hero-sub {
+        font-size: 12px;
+        opacity: 0.92;
+        margin-top: 4px;
+    }
+    .ai-pill-row {
+        margin-top: 10px;
+    }
+    .ai-pill {
+        display: inline-block;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: #ffffff;
+        color: #153e3b;
+        border-radius: 999px;
+        padding: 3px 10px;
+        margin: 0 5px 4px 0;
     }
 
     .summary-strip {
@@ -126,20 +181,20 @@ st.markdown(
     .summary-pill {
         flex: 1;
         background: #ffffff;
-        border: 1px solid #efe3d6;
+        border: 1px solid #e9dccd;
         border-radius: 14px;
-        padding: 10px 10px;
+        padding: 10px;
         text-align: center;
     }
     .summary-num {
-        font-size: 18px;
+        font-size: 19px;
         font-weight: 800;
-        color: #231f1d;
+        color: #1f1a17;
         line-height: 1.15;
     }
     .summary-lbl {
         font-size: 11px;
-        color: #736860;
+        color: #6e6259;
         margin-top: 2px;
     }
     .food-card {
@@ -150,18 +205,17 @@ st.markdown(
         padding: 12px 14px;
         border-radius: 15px;
         background-color: #ffffff;
-        border: 1px solid #efe3d6;
+        border: 1px solid #e9dccd;
         border-left-width: 5px;
-        box-shadow: 0 2px 8px rgba(45, 30, 20, 0.03);
     }
     .food-name {
         font-size: 15.5px;
         font-weight: 800;
-        color: #231f1d;
+        color: #1f1a17;
     }
     .food-meta {
         font-size: 12px;
-        color: #736860;
+        color: #6e6259;
         margin-top: 2px;
     }
     .food-badge {
@@ -174,9 +228,9 @@ st.markdown(
     }
     .ing-chip {
         display: inline-block;
-        background-color: #fff4ed;
-        border: 1px solid #ffd4bc;
-        color: #2f2622;
+        background-color: #eef7f6;
+        border: 1px solid #b8dbd7;
+        color: #153e3b;
         border-radius: 999px;
         padding: 5px 12px;
         font-size: 13px;
@@ -184,7 +238,7 @@ st.markdown(
     }
     [data-testid="stExpander"] {
         background-color: #ffffff;
-        border: 1px solid #efe3d6;
+        border: 1px solid #e9dccd;
         border-radius: 16px;
         margin-bottom: 12px;
         box-shadow: 0 4px 12px rgba(45, 30, 20, 0.04);
@@ -198,7 +252,7 @@ st.markdown(
     """
     <div class="header-style">
         🍳 Coocbot
-        <div class="header-sub">期限管理 × 写真読み取り × AI献立</div>
+        <div class="header-sub">期限管理 × AI写真OCR × AI献立</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -328,10 +382,10 @@ def get_badge_style(days: int | None) -> tuple[str, str, str, str]:
     if days is not None and days < 0:
         return "#d93025", "#fce8e6", "#b3261e", "期限切れ"
     if days == 0:
-        return "#ff7f50", "#fff0e8", "#c44e22", "今日まで"
+        return "#e86a33", "#fff0e8", "#b94616", "今日まで"
     if days == 1:
-        return "#e37400", "#fef7e0", "#b06000", "明日まで"
-    return "#2e7d32", "#e8f5e9", "#1b5e20", "余裕あり"
+        return "#d97706", "#fef7e0", "#a16207", "明日まで"
+    return "#1f6f68", "#e6f3f1", "#15524c", "余裕あり"
 
 
 def load_inventory() -> list[dict]:
@@ -576,6 +630,8 @@ if "photo_box_open" not in st.session_state:
     st.session_state["photo_box_open"] = False
 if "flash_message" not in st.session_state:
     st.session_state["flash_message"] = ""
+if "dish_hint_preset" not in st.session_state:
+    st.session_state["dish_hint_preset"] = ""
 
 # =============================
 # 4. タブ構成
@@ -592,7 +648,7 @@ with tab1:
     with top_left:
         st.subheader("食材を登録")
     with top_right:
-        label_btn = "閉じる" if st.session_state["photo_box_open"] else "＋ 写真登録"
+        label_btn = "閉じる" if st.session_state["photo_box_open"] else "AI写真登録"
         if st.button(label_btn, key="toggle_photo_box", type="secondary"):
             st.session_state["photo_box_open"] = not st.session_state["photo_box_open"]
             st.rerun()
@@ -614,7 +670,7 @@ with tab1:
 
     if st.session_state["photo_box_open"]:
         with st.container(border=True):
-            st.markdown("**写真から読み取る（撮影・選択）**")
+            st.markdown("**AI写真読み取り（撮影・選択）**")
 
             uploaded_photo = st.file_uploader(
                 "写真を撮る、またはライブラリから選択",
@@ -624,11 +680,14 @@ with tab1:
 
             api_key_for_scan = get_api_key()
             if uploaded_photo is not None:
-                if st.button("この写真から食材を読み取る", type="primary"):
+                st.markdown('<div class="ai-cta">', unsafe_allow_html=True)
+                scan_clicked = st.button("AIでこの写真から食材を読み取る")
+                st.markdown("</div>", unsafe_allow_html=True)
+                if scan_clicked:
                     if not api_key_for_scan:
                         st.error("先に「AIレシピ」タブ（またはシークレット設定）でGemini APIキーを設定してください。")
                     else:
-                        with st.spinner("冷蔵庫の食材を解析中..."):
+                        with st.spinner("Geminiが冷蔵庫の食材を解析中..."):
                             try:
                                 img_bytes = uploaded_photo.getvalue()
                                 mime = getattr(uploaded_photo, "type", None) or "image/jpeg"
@@ -710,7 +769,7 @@ with tab2:
                     <div class="summary-lbl">期限切れ</div>
                 </div>
                 <div class="summary-pill">
-                    <div class="summary-num" style="color:#d95326;">{urgent_count}</div>
+                    <div class="summary-num" style="color:#c84b1b;">{urgent_count}</div>
                     <div class="summary-lbl">今日・明日</div>
                 </div>
             </div>
@@ -723,7 +782,7 @@ with tab2:
             with st.container(border=True):
                 st.markdown(
                     f"""
-                    <div class="food-card" style="border-left-color: {border_color}; border:none; border-left:5px solid {border_color}; box-shadow:none; padding:6px 8px;">
+                    <div class="food-card" style="border:none; border-left:5px solid {border_color}; padding:6px 8px;">
                         <div>
                             <div class="food-name">{item['name']}</div>
                             <div class="food-meta">{item['limit']}（{label}）</div>
@@ -761,7 +820,31 @@ with tab2:
 
 # --- タブ3: AIレシピ ---
 with tab3:
-    st.subheader("Geminiで献立を提案")
+    inventory = st.session_state["inventory"]
+    urgent_items = []
+    for item in inventory:
+        days, _ = parse_limit_days(item.get("limit", ""))
+        if days is not None and days <= 1:
+            norm = normalize_ingredient(item.get("name", ""))
+            if norm and norm not in urgent_items:
+                urgent_items.append(norm)
+
+    pills_html = "".join(f'<span class="ai-pill">優先: {n}</span>' for n in urgent_items[:4])
+    if not pills_html and inventory:
+        sample_names = [normalize_ingredient(x.get("name", "")) for x in inventory[:3]]
+        pills_html = "".join(f'<span class="ai-pill">{n}</span>' for n in sample_names if n)
+
+    st.markdown(
+        f"""
+        <div class="ai-hero">
+            <div class="ai-hero-tag">GEMINI RECIPE ENGINE</div>
+            <div class="ai-hero-title">冷蔵庫の食材から、今すぐ作れる3案を提案</div>
+            <div class="ai-hero-sub">期限が近い食材を自動で最優先。分量・手順・買い足し候補まで出力します。</div>
+            <div class="ai-pill-row">{pills_html or '<span class="ai-pill">食材を登録すると自動連動</span>'}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     api_key = get_api_key()
     if not api_key:
@@ -770,6 +853,20 @@ with tab3:
         if temp_key:
             st.session_state["runtime_api_key"] = temp_key.strip()
             api_key = temp_key.strip()
+
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        if st.button("炒め物系", key="preset_stir", type="secondary"):
+            st.session_state["dish_hint_preset"] = "炒め物"
+            st.rerun()
+    with p2:
+        if st.button("丼・ご飯もの", key="preset_bowl", type="secondary"):
+            st.session_state["dish_hint_preset"] = "丼もの"
+            st.rerun()
+    with p3:
+        if st.button("スープ・鍋", key="preset_soup", type="secondary"):
+            st.session_state["dish_hint_preset"] = "スープ"
+            st.rerun()
 
     with st.container(border=True):
         col_cat, col_srv = st.columns(2)
@@ -785,10 +882,16 @@ with tab3:
             )
 
         max_missing = st.slider("買い足しOKな不足食材数の上限", 0, 5, 2)
-        dish_hint = st.text_input("作りたい料理の希望（任意・例: ハンバーグ、カレー）")
+        dish_hint = st.text_input(
+            "作りたい料理の希望（任意・例: ハンバーグ、カレー）",
+            value=st.session_state["dish_hint_preset"],
+        )
 
-    if st.button("AIにレシピを提案してもらう", type="primary"):
-        inventory = st.session_state["inventory"]
+    st.markdown('<div class="ai-cta">', unsafe_allow_html=True)
+    ai_submit = st.button("AIにレシピを提案してもらう")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    if ai_submit:
         if not inventory:
             st.warning("まずは「食材登録」タブから食材を追加してください。")
         elif not api_key:
