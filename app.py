@@ -22,38 +22,38 @@ st.markdown(
     """
     <style>
     .stApp {
-        background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 38%, #f9f4ee 100%);
+        background: linear-gradient(180deg, #fffaf5 0%, #fdfbf7 42%, #f7f1ea 100%);
     }
     [data-testid="stHeader"] {
         background: transparent;
     }
     .block-container {
         max-width: 560px;
-        padding-top: calc(env(safe-area-inset-top) + 3.2rem);
+        padding-top: calc(env(safe-area-inset-top) + 2.8rem);
         padding-bottom: 3rem;
     }
     .header-style {
-        background: linear-gradient(135deg, #ff7f50 0%, #ff9466 100%);
-        padding: 18px 20px;
+        background: linear-gradient(135deg, #ff7f50 0%, #ff976d 100%);
+        padding: 15px 18px;
         border-radius: 18px;
         color: #ffffff;
         text-align: center;
         font-weight: 800;
-        font-size: 20px;
+        font-size: 19px;
         letter-spacing: 0.02em;
-        box-shadow: 0 8px 20px rgba(255, 127, 80, 0.22);
-        margin-bottom: 18px;
+        box-shadow: 0 8px 20px rgba(255, 127, 80, 0.2);
+        margin-bottom: 14px;
     }
     .header-sub {
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 500;
-        opacity: 0.92;
-        margin-top: 3px;
+        opacity: 0.94;
+        margin-top: 2px;
     }
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
-        background-color: #f4ece3;
-        padding: 5px;
+        background-color: #f2e8dd;
+        padding: 4px;
         border-radius: 14px;
         margin-bottom: 14px;
     }
@@ -73,12 +73,12 @@ st.markdown(
     .stButton>button {
         background-color: #ff7f50;
         color: #ffffff;
-        border-radius: 14px;
+        border-radius: 13px;
         font-weight: 700;
         border: none;
-        min-height: 44px;
+        min-height: 42px;
         width: 100%;
-        box-shadow: 0 4px 12px rgba(255, 127, 80, 0.2);
+        box-shadow: 0 3px 10px rgba(255, 127, 80, 0.18);
         transition: transform 0.12s ease, background-color 0.15s ease;
     }
     .stButton>button:hover {
@@ -92,38 +92,62 @@ st.markdown(
         background-color: #ffffff;
         border: 1px solid #efe3d6;
         border-radius: 18px;
-        padding: 16px 18px;
-        margin-bottom: 14px;
-        box-shadow: 0 4px 14px rgba(45, 30, 20, 0.04);
+        padding: 15px 17px;
+        margin-bottom: 13px;
+        box-shadow: 0 4px 14px rgba(45, 30, 20, 0.035);
+    }
+    .summary-strip {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .summary-pill {
+        flex: 1;
+        background: #ffffff;
+        border: 1px solid #efe3d6;
+        border-radius: 14px;
+        padding: 10px 12px;
+        text-align: center;
+    }
+    .summary-num {
+        font-size: 18px;
+        font-weight: 800;
+        color: #231f1d;
+        line-height: 1.15;
+    }
+    .summary-lbl {
+        font-size: 11px;
+        color: #736860;
+        margin-top: 2px;
     }
     .food-card {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        padding: 13px 16px;
-        margin-bottom: 10px;
-        border-radius: 16px;
+        padding: 12px 15px;
+        margin-bottom: 8px;
+        border-radius: 15px;
         background-color: #ffffff;
         border: 1px solid #efe3d6;
-        border-left-width: 6px;
-        box-shadow: 0 3px 10px rgba(45, 30, 20, 0.035);
+        border-left-width: 5px;
+        box-shadow: 0 2px 8px rgba(45, 30, 20, 0.03);
     }
     .food-name {
-        font-size: 16px;
+        font-size: 15.5px;
         font-weight: 800;
         color: #231f1d;
     }
     .food-meta {
         font-size: 12px;
         color: #736860;
-        margin-top: 3px;
+        margin-top: 2px;
     }
     .food-badge {
         flex-shrink: 0;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 700;
-        padding: 5px 11px;
+        padding: 5px 10px;
         border-radius: 999px;
         white-space: nowrap;
     }
@@ -153,7 +177,7 @@ st.markdown(
     """
     <div class="header-style">
         🍳 Coocbot
-        <div class="header-sub">冷蔵庫の期限管理 × 写真読み取り × AI献立</div>
+        <div class="header-sub">期限管理 × 写真読み取り × AI献立</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -196,6 +220,11 @@ DEFAULT_INVENTORY = [
     {"name": "豚肉", "limit": "今日まで"},
     {"name": "キャベツ", "limit": "明日まで"},
     {"name": "卵", "limit": "2026/12/25"},
+]
+
+MODEL_CANDIDATES = [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
 ]
 
 
@@ -332,6 +361,26 @@ def upsert_inventory_item(name_raw: str, limit_text: str) -> tuple[bool, str]:
     return True, f"「{name}」を登録しました！"
 
 
+def register_ingredients_bulk(name_raw: str, limit_text: str) -> tuple[bool, str]:
+    parts = [p.strip() for p in re.split(r"[、,，]", name_raw or "") if p.strip()]
+    if not parts:
+        return False, "食材名を入力してください。"
+    cleaned_limit = (limit_text or "").strip()
+    if not cleaned_limit:
+        return False, "賞味期限を入力してください。"
+
+    messages = []
+    for part in parts:
+        ok, msg = upsert_inventory_item(part, cleaned_limit)
+        if not ok:
+            return False, msg
+        messages.append(msg)
+
+    if len(parts) == 1:
+        return True, messages[0]
+    return True, f"{len(parts)}件の食材を登録・更新しました！"
+
+
 def get_api_key() -> str:
     env_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if env_key:
@@ -362,6 +411,34 @@ def to_text_list(values: list) -> list[str]:
     return result
 
 
+def is_transient_error(err: Exception) -> bool:
+    msg = str(err).upper()
+    return any(code in msg for code in ["503", "UNAVAILABLE", "HIGH DEMAND", "429", "RESOURCE_EXHAUSTED"])
+
+
+def generate_with_fallback(client: genai.Client, contents: list | str) -> str:
+    last_err = None
+    for model_name in MODEL_CANDIDATES:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config={"response_mime_type": "application/json"},
+            )
+            return (response.text or "").strip()
+        except Exception as e:
+            last_err = e
+            if not is_transient_error(e):
+                raise
+    raise last_err
+
+
+def format_friendly_ai_error(err: Exception) -> str:
+    if is_transient_error(err):
+        return "現在Geminiサーバーが混み合っています。数十秒ほど待ってからもう一度試してください。"
+    return f"AI呼び出しでエラーが出ました: {err}"
+
+
 def extract_ingredients_from_photo(
     api_key: str,
     image_bytes: bytes,
@@ -380,15 +457,13 @@ def extract_ingredients_from_photo(
   ]
 }
 """
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+    raw_text = generate_with_fallback(
+        client=client,
         contents=[
             types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/jpeg"),
             prompt,
         ],
-        config={"response_mime_type": "application/json"},
     )
-    raw_text = (response.text or "").strip()
     parsed = json.loads(raw_text)
     items = parsed.get("items", []) if isinstance(parsed, dict) else []
 
@@ -463,12 +538,7 @@ def generate_ai_recipes(
   ]
 }}
 """
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
-    raw_text = (response.text or "").strip()
+    raw_text = generate_with_fallback(client=client, contents=prompt)
     return json.loads(raw_text)
 
 
@@ -505,12 +575,12 @@ with tab1:
 
     st.markdown('<div class="section-box">', unsafe_allow_html=True)
     with st.form("add_food_form", clear_on_submit=True):
-        food_name_raw = st.text_input("食材名（例: たまご、合いびき肉、にんじん）")
+        food_name_raw = st.text_input("食材名（例: 卵、たまご、ひき肉）")
         food_limit = st.text_input("賞味期限（例: 今日まで、明日まで、2026/12/25）")
         submitted = st.form_submit_button("登録する")
 
         if submitted:
-            ok, msg = upsert_inventory_item(food_name_raw, food_limit)
+            ok, msg = register_ingredients_bulk(food_name_raw, food_limit)
             if ok:
                 st.session_state["flash_message"] = msg
                 st.toast(msg)
@@ -550,7 +620,7 @@ with tab1:
                         except json.JSONDecodeError:
                             st.error("解析結果の読み取りに失敗しました。もう一度試してください。")
                         except Exception as e:
-                            st.error(f"画像解析でエラーが出ました: {e}")
+                            st.error(format_friendly_ai_error(e))
         st.markdown("</div>", unsafe_allow_html=True)
 
     if st.session_state["scanned_items"]:
@@ -591,7 +661,7 @@ with tab1:
 
 # --- タブ2: 食材一覧 ---
 with tab2:
-    st.subheader("冷蔵庫の中身（期限が近い順）")
+    st.subheader("冷蔵庫の中身")
     inventory = st.session_state["inventory"]
 
     if not inventory:
@@ -604,13 +674,32 @@ with tab2:
             indexed.append((sort_key, days, label, idx, item))
         indexed.sort(key=lambda x: (x[0], x[3]))
 
-        urgent_count = sum(1 for _, days, _, _, _ in indexed if days is not None and days <= 1)
-        if urgent_count > 0:
-            st.error(f"期限切れ・今日・明日の食材が {urgent_count} 件あります。優先的に使いましょう！")
+        expired_count = sum(1 for _, days, _, _, _ in indexed if days is not None and days < 0)
+        urgent_count = sum(1 for _, days, _, _, _ in indexed if days is not None and 0 <= days <= 1)
+
+        st.markdown(
+            f"""
+            <div class="summary-strip">
+                <div class="summary-pill">
+                    <div class="summary-num">{len(indexed)}</div>
+                    <div class="summary-lbl">登録数</div>
+                </div>
+                <div class="summary-pill">
+                    <div class="summary-num" style="color:#d93025;">{expired_count}</div>
+                    <div class="summary-lbl">期限切れ</div>
+                </div>
+                <div class="summary-pill">
+                    <div class="summary-num" style="color:#d95326;">{urgent_count}</div>
+                    <div class="summary-lbl">今日・明日</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         for _, days, label, orig_idx, item in indexed:
             border_color, badge_bg, badge_fg, badge_text = get_badge_style(days)
-            col_card, col_btn = st.columns([3.8, 1.1], vertical_alignment="center")
+            col_card, col_btn = st.columns([4.1, 0.95], vertical_alignment="center")
 
             with col_card:
                 st.markdown(
@@ -745,4 +834,4 @@ with tab3:
                 except json.JSONDecodeError:
                     st.error("AIの返答をJSONとして読み取れませんでした。もう一度押してみてください。")
                 except Exception as e:
-                    st.error(f"AI呼び出しでエラーが出ました: {e}")
+                    st.error(format_friendly_ai_error(e))
